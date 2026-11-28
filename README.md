@@ -1,45 +1,85 @@
-# 科研文献翻译 Skill — 使用与方法说明
+# 文献总结与结构化笔记（paper-structured-notes）
 
-## 1. 用途
-把真实科研文献翻译为**可核验的双语对照结果**，重点解决基础 Agent 直译时的四类高频问题：
-术语不一致、长文漏段/重段/错位、关系（否定/限定/因果/数字/公式/引用）失真、译文无法回原文核验。
+把一个真实科研论文转成**与章节对齐、字段齐备、锚点可回链、可继续复用**的结构化笔记，而不是一段压缩后的通读摘要。
 
-## 2. 依赖与安装
-- `SKILL.md` 为入口（YAML frontmatter：`name: literature-translation`）。
-- 配套资源与 `SKILL.md` 同目录：`term_table_template.md`、`segmentation_rules.md`、`verification_checklist.md`、`output_schema.md`、`exceptions.md`、`verify_translation.py`、`EXAMPLE.md`。
-- 无第三方依赖；校验脚本仅用 Python 3 标准库。
-- 平台运行时将 Skill 安装到 `/skills/weekly-skill/`，按 `SKILL.md` 流程执行。
+## 1. 它解决什么问题
 
-## 3. 调用步骤（一次完整翻译）
-1. **读材料**：用 `pdf-text-tool`/`ocr-tool` 抽取原文，建立结构地图（Phase 0）。
-2. **建术语表**：抽取领域术语并锁定（Phase 1）。
-3. **语义分段**：按段落边界切分，合并跨页/跨栏/跨节段（Phase 2）。
-4. **逐段翻译**：数字/单位/公式/引用先遮蔽，译后回填；校验关系（Phase 3）。
-5. **自检回填**：跑 `verify_translation.py` + 人工清单，统一术语（Phase 4）。
-6. **对齐输出**：逐段双语对照 + 源定位 + 置信度 + 译法依据（Phase 5）。
-7. **写结果**：`/app/output/result.json`，含 `case_id`、状态、证据、不确定项（Phase 6）。
+基础 Agent 读论文时常见四类失败：
 
-## 4. 输入输出
-- 输入：待翻译文本（PDF/文本）；源/目标语言；可选术语表 JSON。
-- 输出：`result.json`（逐段双语对照、术语表、分段清单、自检报告、不确定项、证据定位）。
+1. **骨架漂移**：套用“背景—方法—结果—结论”通用模板，脱离论文自身章节与论证顺序；
+2. **要素丢失**：漏掉让结论成立的前提条件、样本假设、统计口径；
+3. **出处笼统**：只写“原文提到”，无法回到具体章节/段落/图表；
+4. **不可复用**：输出是散文式摘要，无法检索、无法跨论文比较、无法继续加工。
 
-## 5. 关键方法
-- **术语表锁定 + 全篇回填**：术语唯一译名，翻译后统一漂移。
-- **语义分段 + 跨页接续**：不按字数切，段号与原文一一对应。
-- **保护层遮蔽**：数字/单位/公式/文献编号用占位符遮蔽，防改写。
-- **关系校验**：否定、限定、因果让步、指代逐句核对。
-- **确定性自检脚本**：`verify_translation.py` 输出 JSON 报告，可独立复跑。
+本 Skill 用四条硬性标准反向约束（对得上 / 留得住 / 找得回 / 用得上），并给出可执行的工作流。
 
-## 6. 适用场景与限制
-- 适用：论文/综述/章节/摘要/图注/表格的 EN↔ZH 翻译，需术语统一与可回原文。
-- 限制：不替代专业译审；公式/表格为图片、OCR 不可辨、原文残缺时，按 `exceptions.md` 显式标注，不臆造。
+## 2. 目录结构
 
-## 7. 失败处理
-- 原文不可辨 → 标 `[原文不可辨]` + 页码。
-- 术语冲突 → 登记多条目 + 语境条件。
-- 材料冲突 → 两边保留 + 标注冲突位置。
-- 部分完成 → 写清完成边界与未完成原因，不伪装完整。
+```
+SKILL.md                        主技能：六步工作流 + 四条硬性标准
+README.md                       本说明
+references/
+  field-schema.md               字段字典（论文卡片 / 知识点 / 摘要 / 状态枚举）
+  anchor-format.md              锚点格式与校验规则
+  self-check.md                 输出前自检清单
+  exception-handling.md         扫描件/双栏/加密/超长文/非中文等处置
+templates/
+  notes.md                      人可读结构化笔记模板
+  result.json                   result.json 骨架模板
+scripts/
+  extract_structure.py          从抽取文本识别章节骨架与段落/页码边界
+examples/
+  minimal-example.md            最小调用示例（示意，非正式案例答案）
+```
 
-## 8. 自查方法
-跑 `python3 verify_translation.py --source 原文.txt --target 译文.txt --terms terms.json`，
-再按 `verification_checklist.md` 逐项核对；两者都通过才可判定 `success`。
+## 3. 使用方法
+
+### 触发
+
+用户提供论文 PDF/DOI/文本并要求“文献总结 / 论文笔记 / 结构化笔记 / 读论文 / 整理文献 / paper notes / summarize paper”等即激活。Skill 通过 name/description YAML 前置元数据被 Agent 路由加载。
+
+### 运行时（Harbor 契约）
+
+- 输入：`/input/case.json`（含 `case_id`、`output_contract`）与 `/input/task.md`（任务要求），论文材料按题目给出。
+- 工作目录：`/app/work`；输出到 `/app/output/`。
+- 必交：`/app/output/result.json`，含 `output_contract` 全部字段 + `case_id` + `status`/`sources`/`uncertainty`/`change_log`。
+- 人可读笔记：`/app/output/notes.md`。
+
+### 六步工作流
+
+| 步 | 动作 | 产物 |
+|---|---|---|
+| 0 | 读 case.json/task.md，识别文档形态 | 初始 result.json、策略选择 |
+| 1 | 提取真实章节骨架 | `section_skeleton` |
+| 2 | 逐章精读，四要素带锚点 | 逐章抽取结果 |
+| 3 | 字段化整理 + 知识点归并 | `paper_card`、`knowledge_points`、`section_summaries` |
+| 4 | 锚点校验 + 自检 | 修正 + `uncertainty` |
+| 5 | 输出 result.json + notes.md | 最终产物 |
+
+## 4. 关键方法
+
+- **章节对齐**：先抽取论文自身标题层级生成骨架，摘要沿骨架展开；无标题才允许推断切分并显式标注。
+- **字段化**：统一字段字典（见 `references/field-schema.md`），使同领域多篇论文可并排比较、程序化检索。
+- **锚点回链**：统一锚点格式（见 `references/anchor-format.md`），硬事实精到段落/图表/公式，逐字核对 `quote`。
+- **术语归一化**：缩写/全称/同义表述归并；矛盾条目保留双方并标 `conflict`，不擅自删除。
+- **诚实状态**：区分 `confirmed`/`inferred`/`uncertain`/`not_reported`/`conflict`；区分机器可判定与必须人工确认字段。
+
+## 5. 依赖
+
+- 无第三方库强依赖；`scripts/extract_structure.py` 仅用 Python 3 标准库。
+- 运行时工具由平台提供：pdf-text-tool（文字抽取）、pdf-render-tool + ocr-tool（扫描件）、latex-compiler / office-renderer（渲染预览）。
+
+## 6. 适用范围与限制
+
+- 适用：文字型或可 OCR 的论文 PDF、可读文本；中文与英文文献；总结、问答、提取、翻译、核验、知识结构化等任务。
+- 限制：加密/权限受限文档只能如实报 `refused`，不绕过权限；图表公式缺失时只报缺失，不补造；结论性概括与局限判断仍需人工复核。
+
+## 7. 异常处理与自检
+
+- 异常处置见 `references/exception-handling.md`：同一策略失败两次即换策略，不盲目重试。
+- 输出前跑 `references/self-check.md` 四问清单，未通过项改写为“未报告/无法判断/材料冲突”，不删除。
+
+## 8. 维护
+
+- 字段字典与模板保持向后兼容；新增字段需同步更新 `templates/result.json` 与 `notes.md`。
+- 每次产出记录 `change_log`（步骤、改动、时间），便于复核与回滚。

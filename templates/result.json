@@ -1,0 +1,69 @@
+{
+  "case_id": "{{从 /input/case.json 读取}}",
+  "status": "success",
+  "_output_contract_note": "本文件必须包含 /input/case.json 中 output_contract 定义的全部字段；以下为固定骨架字段，契约字段追加在后。",
+  "paper_card": {
+    "title": "",
+    "authors": [],
+    "year": "",
+    "venue": "",
+    "doi": "",
+    "language": "",
+    "research_question": "",
+    "objects_data": "",
+    "methods": [
+      { "name": "", "condition": "", "anchor": "", "status": "confirmed" }
+    ],
+    "key_findings": [],
+    "conclusions": [],
+    "limitations": [],
+    "preconditions_scope": [],
+    "section_skeleton": [
+      {
+        "id": "",
+        "title": "",
+        "level": 1,
+        "page_start": "",
+        "role": "",
+        "follows_from": "",
+        "extraction_basis": "heading"
+      }
+    ],
+    "glossary": [],
+    "figure_table_index": []
+  },
+  "section_summaries": [
+    {
+      "section_id": "",
+      "purpose": "",
+      "method": "",
+      "result": "",
+      "conclusion_limitation": "",
+      "key_anchors": []
+    }
+  ],
+  "knowledge_points": [
+    {
+      "id": "kp-001",
+      "type": "finding",
+      "content": "",
+      "anchor": "",
+      "quote": "",
+      "related_terms": [],
+      "confidence": "high",
+      "status": "confirmed",
+      "section_ref": ""
+    }
+  ],
+  "sources": [
+    { "path": "", "type": "pdf|task|case", "role": "" }
+  ],
+  "uncertainty": [
+    { "kind": "not_reported|cannot_judge|conflict|ocr", "detail": "", "anchor": "" }
+  ],
+  "machine_checkable": [],
+  "human_confirm_required": [],
+  "change_log": [
+    { "step": "", "note": "", "time": "" }
+  ]
+}
