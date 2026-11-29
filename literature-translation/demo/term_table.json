@@ -1,0 +1,40 @@
+[
+  {
+    "id": "T01",
+    "source_term": "metal ion affinity",
+    "target_term": "金属离子亲和力",
+    "domain": "化学",
+    "status": "locked",
+    "target_variants": [
+      "金属离子结合力"
+    ]
+  },
+  {
+    "id": "T02",
+    "source_term": "Gibbs free energy",
+    "target_term": "吉布斯自由能",
+    "domain": "化学",
+    "status": "locked"
+  },
+  {
+    "id": "T03",
+    "source_term": "chelating",
+    "target_term": "螯合",
+    "domain": "化学",
+    "status": "locked"
+  },
+  {
+    "id": "T04",
+    "source_term": "divalent cation",
+    "target_term": "二价阳离子",
+    "domain": "化学",
+    "status": "locked"
+  },
+  {
+    "id": "T05",
+    "source_term": "monovalent cation",
+    "target_term": "一价阳离子",
+    "domain": "化学",
+    "status": "locked"
+  }
+]

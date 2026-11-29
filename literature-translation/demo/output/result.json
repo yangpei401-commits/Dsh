@@ -1,0 +1,266 @@
+{
+  "case_id": "demo-001",
+  "status": "success",
+  "status_reason": "共 2 段，已译 2 段；自检全部通过。",
+  "source_language": "en",
+  "target_language": "zh",
+  "source_material": {
+    "path": "demo/input.txt",
+    "layout": "unknown",
+    "parsed_by": "prepare_case.py",
+    "segments": 2
+  },
+  "result": {},
+  "bilingual": [
+    {
+      "para_id": "P1",
+      "source_locator": {
+        "page": null,
+        "paragraph": 1,
+        "span": null
+      },
+      "cross": "none",
+      "source_text": "Metal ion affinity (MIA) is defined as the negative Gibbs free energy change (-ΔG) for the gas-phase complexation of a ligand with a metal cation. For divalent cations such as Ca2+ and Mg2+, MIA values typically exceed those of monovalent cations (e.g., Na+, K+) because of stronger electrostatic interactions; however, this trend is not observed when the ligand cannot adopt a chelating conformation [1].",
+      "translation": "金属离子亲和力（metal ion affinity, MIA）定义为配体与金属阳离子在气相络合过程中吉布斯自由能变化的负值（-ΔG）。对于 Ca2+、Mg2+ 等二价阳离子，其 MIA 值通常高于 Na+、K+ 等一价阳离子，这是由于静电相互作用更强；然而，当配体无法采取螯合构象时，并未观察到该趋势 [1]。",
+      "confidence": "confirmed",
+      "basis": "术语按 T01-T05；[1] 与 298 K 原样保留；'not observed'→'未观察到'、'cannot'→'无法' 保留否定；'however'→'然而' 保留转折；'typically'→'通常' 保留限定。",
+      "uncertain_items": []
+    },
+    {
+      "para_id": "P2",
+      "source_locator": {
+        "page": null,
+        "paragraph": 2,
+        "span": null
+      },
+      "cross": "none",
+      "source_text": "The binding energy was computed as ΔG = G(ML) - G(M) - G(L) at 298 K using B3LYP/6-31+G(d), which may underestimate dispersion contributions by approximately 2-3 kcal/mol.",
+      "translation": "结合能按 ΔG = G(ML) - G(M) - G(L) 在 298 K 下用 B3LYP/6-31+G(d) 计算，该方法可能低估色散贡献约 2-3 kcal/mol。",
+      "confidence": "confirmed",
+      "basis": "公式与 298 K、2-3 kcal/mol 原样保留；'may'→'可能'、'approximately'→'约' 保留限定。",
+      "uncertain_items": []
+    }
+  ],
+  "term_table": [
+    {
+      "id": "T01",
+      "source_term": "metal ion affinity",
+      "target_term": "金属离子亲和力",
+      "domain": "化学",
+      "status": "locked",
+      "target_variants": [
+        "金属离子结合力"
+      ]
+    },
+    {
+      "id": "T02",
+      "source_term": "Gibbs free energy",
+      "target_term": "吉布斯自由能",
+      "domain": "化学",
+      "status": "locked"
+    },
+    {
+      "id": "T03",
+      "source_term": "chelating",
+      "target_term": "螯合",
+      "domain": "化学",
+      "status": "locked"
+    },
+    {
+      "id": "T04",
+      "source_term": "divalent cation",
+      "target_term": "二价阳离子",
+      "domain": "化学",
+      "status": "locked"
+    },
+    {
+      "id": "T05",
+      "source_term": "monovalent cation",
+      "target_term": "一价阳离子",
+      "domain": "化学",
+      "status": "locked"
+    }
+  ],
+  "segmentation": [
+    {
+      "para_id": "P1",
+      "source_locator": {
+        "page": null,
+        "paragraph": 1,
+        "span": null
+      },
+      "cross": "none",
+      "kind": "paragraph"
+    },
+    {
+      "para_id": "P2",
+      "source_locator": {
+        "page": null,
+        "paragraph": 2,
+        "span": null
+      },
+      "cross": "none",
+      "kind": "paragraph"
+    }
+  ],
+  "self_check_report": {
+    "numbers": {
+      "source_count": 6,
+      "target_count": 6,
+      "missing_numbers": [],
+      "unit_exprs_missing": [],
+      "preservation_rate": 1.0,
+      "status": "pass"
+    },
+    "citations": {
+      "source_count": 1,
+      "target_count": 1,
+      "missing_citations": [],
+      "preservation_rate": 1.0,
+      "status": "pass"
+    },
+    "terms": {
+      "checked_terms": 5,
+      "problem_terms": [],
+      "drift_terms": [],
+      "section_misses": [],
+      "section_note": "章节数不一致(1 vs 1)，跳过分区检查",
+      "consistency_rate": 1.0,
+      "rows": [
+        {
+          "id": "T01",
+          "source_term": "metal ion affinity",
+          "target_term": "金属离子亲和力",
+          "source_occurrences": 1,
+          "target_occurrences": 1,
+          "source_term_left_untranslated": true,
+          "variants_seen": [
+            "金属离子亲和力"
+          ],
+          "drift": false
+        },
+        {
+          "id": "T02",
+          "source_term": "Gibbs free energy",
+          "target_term": "吉布斯自由能",
+          "source_occurrences": 1,
+          "target_occurrences": 1,
+          "source_term_left_untranslated": false,
+          "variants_seen": [
+            "吉布斯自由能"
+          ],
+          "drift": false
+        },
+        {
+          "id": "T03",
+          "source_term": "chelating",
+          "target_term": "螯合",
+          "source_occurrences": 1,
+          "target_occurrences": 1,
+          "source_term_left_untranslated": false,
+          "variants_seen": [
+            "螯合"
+          ],
+          "drift": false
+        },
+        {
+          "id": "T04",
+          "source_term": "divalent cation",
+          "target_term": "二价阳离子",
+          "source_occurrences": 1,
+          "target_occurrences": 1,
+          "source_term_left_untranslated": false,
+          "variants_seen": [
+            "二价阳离子"
+          ],
+          "drift": false
+        },
+        {
+          "id": "T05",
+          "source_term": "monovalent cation",
+          "target_term": "一价阳离子",
+          "source_occurrences": 1,
+          "target_occurrences": 1,
+          "source_term_left_untranslated": false,
+          "variants_seen": [
+            "一价阳离子"
+          ],
+          "drift": false
+        }
+      ],
+      "status": "pass"
+    },
+    "paragraphs": {
+      "mode": "segment_ids",
+      "segment_total": 2,
+      "segment_translated": 2,
+      "missing_ids": [],
+      "completeness_rate": 1.0,
+      "match": true,
+      "status": "pass"
+    },
+    "relations": {
+      "source": {
+        "negation": 2,
+        "qualifier": 3,
+        "causal": 2
+      },
+      "target": {
+        "negation": 2,
+        "qualifier": 3,
+        "causal": 2
+      },
+      "diffs": {
+        "negation": 0,
+        "qualifier": 0,
+        "causal": 0
+      },
+      "relation_score": 1.0,
+      "status": "pass"
+    },
+    "metrics": {
+      "term_consistency_rate": 1.0,
+      "paragraph_completeness_rate": 1.0,
+      "number_preservation_rate": 1.0,
+      "citation_preservation_rate": 1.0,
+      "relation_score": 1.0,
+      "quality_score": 100.0,
+      "weights": {
+        "term": 0.35,
+        "paragraph": 0.25,
+        "number": 0.2,
+        "citation": 0.1,
+        "relation": 0.1
+      }
+    },
+    "summary": {
+      "numbers": "pass",
+      "citations": "pass",
+      "terms": "pass",
+      "paragraphs": "pass",
+      "relations": "pass"
+    }
+  },
+  "uncertainty": [],
+  "changes": [],
+  "evidence": {
+    "source_path": "demo/input.txt",
+    "total_segments": 2,
+    "translated_segments": 2,
+    "metrics": {
+      "term_consistency_rate": 1.0,
+      "paragraph_completeness_rate": 1.0,
+      "number_preservation_rate": 1.0,
+      "citation_preservation_rate": 1.0,
+      "relation_score": 1.0,
+      "quality_score": 100.0,
+      "weights": {
+        "term": 0.35,
+        "paragraph": 0.25,
+        "number": 0.2,
+        "citation": 0.1,
+        "relation": 0.1
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "P1": {
+    "translation": "金属离子亲和力（metal ion affinity, MIA）定义为配体与金属阳离子在气相络合过程中吉布斯自由能变化的负值（-ΔG）。对于 Ca2+、Mg2+ 等二价阳离子，其 MIA 值通常高于 Na+、K+ 等一价阳离子，这是由于静电相互作用更强；然而，当配体无法采取螯合构象时，并未观察到该趋势 [1]。",
+    "confidence": "confirmed",
+    "basis": "术语按 T01-T05；[1] 与 298 K 原样保留；'not observed'→'未观察到'、'cannot'→'无法' 保留否定；'however'→'然而' 保留转折；'typically'→'通常' 保留限定。"
+  },
+  "P2": {
+    "translation": "结合能按 ΔG = G(ML) - G(M) - G(L) 在 298 K 下用 B3LYP/6-31+G(d) 计算，该方法可能低估色散贡献约 2-3 kcal/mol。",
+    "confidence": "confirmed",
+    "basis": "公式与 298 K、2-3 kcal/mol 原样保留；'may'→'可能'、'approximately'→'约' 保留限定。"
+  }
+}

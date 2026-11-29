@@ -1,0 +1,138 @@
+{
+  "numbers": {
+    "source_count": 6,
+    "target_count": 6,
+    "missing_numbers": [],
+    "unit_exprs_missing": [],
+    "preservation_rate": 1.0,
+    "status": "pass"
+  },
+  "citations": {
+    "source_count": 1,
+    "target_count": 1,
+    "missing_citations": [],
+    "preservation_rate": 1.0,
+    "status": "pass"
+  },
+  "terms": {
+    "checked_terms": 5,
+    "problem_terms": [],
+    "drift_terms": [],
+    "section_misses": [],
+    "section_note": "章节数不一致(1 vs 1)，跳过分区检查",
+    "consistency_rate": 1.0,
+    "rows": [
+      {
+        "id": "T01",
+        "source_term": "metal ion affinity",
+        "target_term": "金属离子亲和力",
+        "source_occurrences": 1,
+        "target_occurrences": 1,
+        "source_term_left_untranslated": true,
+        "variants_seen": [
+          "金属离子亲和力"
+        ],
+        "drift": false
+      },
+      {
+        "id": "T02",
+        "source_term": "Gibbs free energy",
+        "target_term": "吉布斯自由能",
+        "source_occurrences": 1,
+        "target_occurrences": 1,
+        "source_term_left_untranslated": false,
+        "variants_seen": [
+          "吉布斯自由能"
+        ],
+        "drift": false
+      },
+      {
+        "id": "T03",
+        "source_term": "chelating",
+        "target_term": "螯合",
+        "source_occurrences": 1,
+        "target_occurrences": 1,
+        "source_term_left_untranslated": false,
+        "variants_seen": [
+          "螯合"
+        ],
+        "drift": false
+      },
+      {
+        "id": "T04",
+        "source_term": "divalent cation",
+        "target_term": "二价阳离子",
+        "source_occurrences": 1,
+        "target_occurrences": 1,
+        "source_term_left_untranslated": false,
+        "variants_seen": [
+          "二价阳离子"
+        ],
+        "drift": false
+      },
+      {
+        "id": "T05",
+        "source_term": "monovalent cation",
+        "target_term": "一价阳离子",
+        "source_occurrences": 1,
+        "target_occurrences": 1,
+        "source_term_left_untranslated": false,
+        "variants_seen": [
+          "一价阳离子"
+        ],
+        "drift": false
+      }
+    ],
+    "status": "pass"
+  },
+  "paragraphs": {
+    "mode": "segment_ids",
+    "segment_total": 2,
+    "segment_translated": 2,
+    "missing_ids": [],
+    "completeness_rate": 1.0,
+    "match": true,
+    "status": "pass"
+  },
+  "relations": {
+    "source": {
+      "negation": 2,
+      "qualifier": 3,
+      "causal": 2
+    },
+    "target": {
+      "negation": 2,
+      "qualifier": 3,
+      "causal": 2
+    },
+    "diffs": {
+      "negation": 0,
+      "qualifier": 0,
+      "causal": 0
+    },
+    "relation_score": 1.0,
+    "status": "pass"
+  },
+  "metrics": {
+    "term_consistency_rate": 1.0,
+    "paragraph_completeness_rate": 1.0,
+    "number_preservation_rate": 1.0,
+    "citation_preservation_rate": 1.0,
+    "relation_score": 1.0,
+    "quality_score": 100.0,
+    "weights": {
+      "term": 0.35,
+      "paragraph": 0.25,
+      "number": 0.2,
+      "citation": 0.1,
+      "relation": 0.1
+    }
+  },
+  "summary": {
+    "numbers": "pass",
+    "citations": "pass",
+    "terms": "pass",
+    "paragraphs": "pass",
+    "relations": "pass"
+  }
+}

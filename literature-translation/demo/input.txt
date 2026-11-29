@@ -1,0 +1,3 @@
+Metal ion affinity (MIA) is defined as the negative Gibbs free energy change (-ΔG) for the gas-phase complexation of a ligand with a metal cation. For divalent cations such as Ca2+ and Mg2+, MIA values typically exceed those of monovalent cations (e.g., Na+, K+) because of stronger electrostatic interactions; however, this trend is not observed when the ligand cannot adopt a chelating conformation [1].
+
+The binding energy was computed as ΔG = G(ML) - G(M) - G(L) at 298 K using B3LYP/6-31+G(d), which may underestimate dispersion contributions by approximately 2-3 kcal/mol.
