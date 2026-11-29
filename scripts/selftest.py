@@ -47,6 +47,8 @@ check("chinese chapter", ids(
 
 sk = [{"id": "§1"}]
 check("anchor valid", V.validate_anchor_existence("§1 ¶2 p.3", sk, 5, [])["status"] == "passed")
+check("multi-anchor", V.validate_anchor_existence(
+    "§1 ¶2 p.1; §2 ¶3 p.2", [{"id": "§1"}, {"id": "§2"}], 5, [])["status"] == "passed")
 check("anchor without page", V.validate_anchor_existence("§1 ¶2", sk, 5, [])["status"] == "passed")
 check("anchor synthesized", V.validate_anchor_existence("synthesized", sk, 5, [])["status"] == "needs_review")
 check("anchor missing figure", V.validate_anchor_existence("missing:图2", sk, 5, [])["status"] == "needs_review")

@@ -259,6 +259,7 @@ def main():
         "level_1_results": [],
         "level_2_results": [],
         "level_3_results": [],
+        "supporting_anchor_results": [],
         "summary": {}
     }
     
@@ -272,6 +273,13 @@ def main():
         l1 = validate_anchor_existence(anchor, section_skeleton, total_pages, figure_table_index)
         l1["kp_id"] = kp.get('id')
         report["level_1_results"].append(l1)
+
+        # 跨章节综合结论的源锚点：逐个做 L1 校验
+        for sa in kp.get('supporting_anchors') or []:
+            sr = validate_anchor_existence(sa, section_skeleton, total_pages, figure_table_index)
+            sr["kp_id"] = kp.get('id')
+            sr["supporting_anchor"] = sa
+            report["supporting_anchor_results"].append(sr)
         
         # Level 2: 一致性（仅当有 quote）
         if quote:
@@ -292,11 +300,14 @@ def main():
     l2_passed = sum(1 for r in report["level_2_results"] if r["status"] == "passed")
     l3_passed = sum(1 for r in report["level_3_results"] if r["status"] == "passed")
     l3_review = sum(1 for r in report["level_3_results"] if r["status"] == "needs_review")
+    sa_results = report["supporting_anchor_results"]
+    sa_passed = sum(1 for r in sa_results if r["status"] == "passed")
     
     report["summary"] = {
         "level_1": {"passed": l1_passed, "needs_review": l1_review, "total": len(report["level_1_results"]), "rate": f"{l1_passed/len(report['level_1_results'])*100:.1f}%"},
         "level_2": {"passed": l2_passed, "total": len(report["level_2_results"]), "rate": f"{l2_passed/len(report['level_2_results'])*100:.1f}%" if report["level_2_results"] else "N/A"},
         "level_3": {"passed": l3_passed, "needs_review": l3_review, "total": len(report["level_3_results"]), "rate": f"{l3_passed/len(report['level_3_results'])*100:.1f}%"},
+        "supporting_anchors": {"passed": sa_passed, "total": len(sa_results), "rate": f"{sa_passed/len(sa_results)*100:.1f}%" if sa_results else "N/A"},
     }
     
     json.dump(report, sys.stdout, ensure_ascii=False, indent=2)

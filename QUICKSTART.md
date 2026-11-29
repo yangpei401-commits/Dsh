@@ -24,7 +24,7 @@ paper.pdf              # 任意论文 PDF
 
 ```python
 # Agent 加载本 Skill 后，自动执行：
-1. 读 case.json/task.md → 明确任务
+1. 读 case.json/task.md → 列出全部任务要求（可叠加，不单选）
 2. 抽取 PDF 文本 → 识别章节骨架
 3. 逐章抽取四要素 → 带锚点
 4. 字段化整理 → 归并知识点

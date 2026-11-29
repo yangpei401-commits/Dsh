@@ -43,6 +43,12 @@ description: "把一篇真实科研论文/文献转化为与章节对齐、字�
 
 ## 工作流（六步）
 
+执行分两层，避免流程挤占内容：
+
+- **核心交付路径（必须完成）**：第 0 步读契约并先落盘 → 第 1 步建立骨架 → 第 2 步按契约抽取硬事实 → 第 3 步填满全部契约字段与论文卡片核心字段 → 第 4 步完成 L1/L2 机器校验 → 第 5 步写 `result.json` 与 `notes.md`。
+- **可选增强（预算充足再做）**：2.5 四要素汇总表、3.3 语义归并、完整图表索引、扩展术语表、L3 逐条人工复核。
+- **预算不足时的取舍顺序**：`output_contract` 全字段非空 > 硬事实锚点通过 L1/L2 > 论文卡片核心字段 > 章节摘要 > 知识点扩展 > 可选增强。可选增强未做不写入 `uncertainty`，只在 `change_log` 记“预算不足，已跳过”。
+
 ### 第 0 步 输入识别与边界确认
 
 1. 读 `/input/case.json`：取 `case_id`、任务说明、`output_contract`。
@@ -51,7 +57,7 @@ description: "把一篇真实科研论文/文献转化为与章节对齐、字�
    - **JSON Schema / 字段对象**：含 `properties`、`required`、`type` → 按 schema 逐字段填充，类型与 schema 一致，`required` 字段一个不能少。
    - **空 / 缺失**：按本 Skill 默认字段骨架（`paper_card` + `section_summaries` + `knowledge_points`）输出。
    - 无论哪种形态，最终 `result.json` = `case_id` + `output_contract` 全部字段 + 追加 `status`、`sources`、`uncertainty`、`change_log`；某字段确实无法获取时**不得省略**，填 `null` 或"未报告"并在 `uncertainty` 注明原因。
-3. 读 `/input/task.md`，按动词判定**任务类型**并路由（见下方表格），明确必须覆盖的范围与证据要求。
+3. 读 `/input/task.md`，提取**全部任务要求**（不要求单选），形成“主任务 + 子任务”清单（见下方表格），逐项明确覆盖范围与证据。
 4. 定位论文材料文件，用文本工具抽取全文。识别文档形态并据此选策略（见 `references/exception-handling.md`）：
    - 文字型 PDF → 直接用 pdf-text-tool 抽取；
    - 扫描件/图片型 → 先 pdf-render-tool 渲染，再 ocr-tool，标注 OCR 不确定处；
@@ -60,9 +66,9 @@ description: "把一篇真实科研论文/文献转化为与章节对齐、字�
    - 超长文 → 分块，逐章处理，记录预算消耗。
 5. 写第一版 `/app/output/result.json`（只含 `case_id`、`status="in_progress"`、已解析到的 `output_contract` 字段名、空结果占位），保证中途失败也有可交产物。
 
-#### 任务类型路由（决定后续步骤侧重）
+#### 任务能力与多标签路由（决定后续步骤侧重）
 
-| 任务类型 | 识别信号（task.md 动词/关键词） | 产出重点 | 锚点要求 |
+| 任务能力 | 识别信号（task.md 动词/关键词） | 产出重点 | 锚点要求 |
 |---|---|---|---|
 | 总结/结构化 | 总结、结构化、笔记、summarize、notes | 完整六步：骨架 + 论文卡片 + 知识点 | 每条硬事实带锚点 |
 | 问答 | 回答、问答、answer、为什么、是否 | 直接回答每个问题，答案逐条带锚点；不必强行铺章节骨架 | 每条答案回原文位置 |
@@ -71,7 +77,9 @@ description: "把一篇真实科研论文/文献转化为与章节对齐、字�
 | 核验 | 核验、验证、判断对错、verify | 逐条判断"原文是否支持该论断"，给结论 + 证据 | 每条判断依据的原文位置 |
 | 知识结构化 | 知识结构化、知识点、概念体系、knowledge | 以知识点条目 + 术语归一化 + 关系组织为主，章节摘要为辅 | 每条概念/关系回原文位置 |
 
-判定规则：以 `/input/task.md` 的动词为准；无法判定时默认按"总结/结构化"处理。**任何任务类型都必须**：①回填 `output_contract` 全部字段；②关键结论带锚点；③未报告/无法判断/材料冲突写 `uncertainty`，不得写成确定事实。
+> 同一任务可叠加多种能力（如“总结并翻译”“提取后核验”）。先按 `output_contract` 确定必填字段，再把 task.md 中出现的每个动词/要求映射到一行；主任务决定整体结构，子任务补充字段和证据。多标签时先为每个要求交付**最小可核验结果**，再按预算加深，不要把一个子任务做到极深后才开始下一个。
+
+判定规则：`output_contract` 优先；task.md 出现多个动词或明确要求时**全部执行**，不得只选一个。主任务通常是“总结/结构化”或第一个明确要求，其余为子任务。无法判定时默认按“总结/结构化”处理，并把不确定处写入 `uncertainty`。**任何组合都必须**：①回填 `output_contract` 全部字段；②关键结论带锚点；③未报告/无法判断/材料冲突写 `uncertainty`，不得写成确定事实。
 
 ### 第 1 步 建立章节骨架（对得上）
 
@@ -96,7 +104,7 @@ description: "把一篇真实科研论文/文献转化为与章节对齐、字�
 - **结果**：识别 "Table X shows..."、"We achieve..."、"Compared to..."、"The results show..." 等 → 输出 `数值/趋势 + 指标 + 对比基准 + 图表号`，数值必须引用原文原句。
 - **结论与局限**：识别 "In conclusion..."、"We show that..."、"Limitations..."、"However..."、"Future work..." 等 → 输出 `结论 + 成立前提 + 适用范围 + 局限`，局限区分"作者自述"与"观察所得"。
 
-#### 2.5 四要素汇总表
+#### 2.5 四要素汇总表（可选增强；预算紧张时跳过）
 
 | 要素 | 抽取要求 | 校验要点 |
 |---|---|---|
@@ -129,7 +137,7 @@ description: "把一篇真实科研论文/文献转化为与章节对齐、字�
    - 动作：合并为一条，`related_terms` 记录所有别名，`glossary` 更新。
    - 示例：`"注意力头数 h=8"` 与 `"number of attention heads = 8"` → 归并。
 
-   **Level 3 — 语义归并（相似度计算）**
+   **Level 3 — 语义归并（可选增强；预算不足时保留多条并标 `possible_duplicate`）**
    - 规则：对未命中前两级的条目，计算语义相似度，超过阈值则归并。
    - 方法（按可用工具选择）：
      - **编辑距离**（无依赖）：计算两个 `content` 的 Levenshtein 距离，归一化后 > 0.8 则候选归并。
@@ -181,7 +189,7 @@ python3 scripts/verify_anchors.py <result.json> <论文文本文件>
 
 输出：每条带 `quote` 的条目标记 `quote_verified` / `quote_mismatch` / `quote_not_found`，不一致的立即修正或标 `status="uncertain"`。
 
-#### 4.3 Level 3 — 语义相关性校验（需人工确认）
+#### 4.3 Level 3 — 语义相关性校验（可选增强；不阻塞交付）
 
 对结论性、概括性条目（无 `quote` 或 `quote` 为概括）：
 
@@ -189,7 +197,7 @@ python3 scripts/verify_anchors.py <result.json> <论文文本文件>
 2. **语义一致性**：判断 `content` 是否忠实于锚点位置的原文含义（需人工或语义模型）。
 3. **承接关系校验**：检查 `follows_from` 字段是否准确反映了与上一章的逻辑关系。
 
-输出：语义相关性标记 `semantically_consistent` / `needs_review`，`needs_review` 的加入 `human_confirm_required`。
+输出：语义相关性标记 `semantically_consistent` / `needs_review`，`needs_review` 的加入 `human_confirm_required`。L3 未做不把条目降为 `uncertain`；只在 `change_log` 记“预算不足，未做 L3 语义复核”。
 
 #### 4.4 自检清单执行
 
@@ -200,6 +208,7 @@ python3 scripts/verify_anchors.py <result.json> <论文文本文件>
 在输出中显式标注：
 - **机器可判定字段**：章节结构、标题、页码、锚点存在性、数值是否与原文一致、字段是否齐备、`quote` 精确匹配。
 - **必须人工确认字段**：结论性概括是否忠实、局限判断是否公允、术语归一化是否合理、承接关系是否准确、语义相关性。
+- **跨章节综合结论**：`anchor="synthesized"` 触发的 `needs_review` 只表示“无法由单一原文位置核验”，**不等于内容不可信**。若 `supporting_anchors` 中每个源锚点均通过 L1/L2，且 `content` 写明推理链，可标 `status="confirmed"`、`confidence=high/medium`，不要降为 `uncertain`；只有源锚点缺失或推理跳跃时才标 `uncertain`。
 
 ### 第 5 步 输出
 

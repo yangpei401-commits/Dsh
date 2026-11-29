@@ -2,9 +2,9 @@
 
 ## 交付物
 
-- Skill 源目录：`submission/`（17 个 UTF-8 文本文件，含 `SKILL.md`、8 个 references、2 个 scripts、2 个 templates、1 个示例、README/QUICKSTART/GITHUB_URL.txt）。
-- 打包：`submission.zip`（Skill 源文件包）；`submission-arm.zip`（实际成功上传的完整 ARM bundle）。
-- 提交记录：`submission-record.json`（attempt 122678，平台已收包但评测 worker 未收到，未评分，需 CLI 重交）。
+- Skill 源目录：`submission/`（18 个 UTF-8 文本文件，含 `SKILL.md`、8 个 references、3 个 scripts、2 个 templates、1 个示例、README/QUICKSTART/GITHUB_URL.txt）。
+- 打包：`submission.zip`（Skill 源文件包）；`playground-arm.zip`（CLI 生成并实际提交到 worker 的官方 bundle）；`submission-arm.zip` 为早期手工包，不再使用。
+- 提交记录：`submission-record.json`（有效提交 attempt **126537**，已进入 worker 队列；旧 attempt 122678 未进入评测）。
 - 实测与复现：`demo/`（Attention、LIGO、中文合成样例、契约演练、`reproduce.sh`）。
 
 ## 提交前本地检查
@@ -20,7 +20,9 @@ bash demo/reproduce.sh               # 需网络与 pdftotext
 
 确认 `submission/GITHUB_URL.txt` 第一行为公开仓库链接，并用未登录浏览器打开确认可见。
 
-## GitHub 同步（需在能访问 GitHub 且有凭据的环境）
+## GitHub 同步（已完成）
+
+2026-11-29 已通过 GitHub API 同步 41 个文件，commit：`2cc16cc277185965ca3450f9871d1baaffc99e14`。未登录只读检查已确认 `QUICKSTART.md`、`references/extraction-patterns.md`、`scripts/selftest.py`、`demo/benchmark.md`、`demo/workflow.png` 均可公开访问。
 
 建议仓库同时包含 Skill 与实测材料：
 
@@ -39,11 +41,26 @@ git commit -m "paper-structured-notes: contract drill, Chinese headings, verific
 git push
 ```
 
-## 正式提交（推荐通道）
+## 正式提交（已完成，等待评分）
 
-本题历史有效提交（attempt 120404，84.33 分）使用 `@paper2arm/playground-cli 0.1.58`，`playground submit` 将 bundle 直传 Harbor worker。该 CLI 不在公共 npm，来源 `git.dp.tech` 在本沙箱不可达，因此需在已安装该 CLI 的环境执行。
+官方 CLI 安装：
 
-提交前确认挑战仍开放、正式提交窗口以赛事通知为准；提交后在平台检查 attempt 的 `method/detail/harness/score`，避免只生成平台空 attempt。
+```bash
+curl -fsSL https://play.bohrium.com/install.sh | bash
+playground --version   # 0.1.58
+```
+
+本次先 dry-run，再通过默认打包方式提交（不要直接上传手工 bundle）：
+
+```bash
+playground submit --challenge-id product-arena-06-6d8cf72b \
+  --outputs submission --skill submission --trace <真实trace> --dry-run
+playground submit --challenge-id product-arena-06-6d8cf72b \
+  --outputs submission --skill submission --trace <真实trace>
+playground status --attempt-id 126537 --bundle
+```
+
+有效提交：attempt **126537**，`method=Playground CLI submission`，worker 返回 `job_id=99098`、`status=queued`，bundle 含 68 个条目、1 个 Skill。平台随后显示 `scoringQueue.stage=queued`，队列位置曾为 684。当前 `score=0.0` 仍未评分占位，需等待 worker 执行。
 
 ## 平台 API 尝试（未进入实际评测，勿重复）
 

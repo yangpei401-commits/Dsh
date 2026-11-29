@@ -23,7 +23,7 @@
 1. 每个 `knowledge_points[]` 条目必须有 `anchor`；`paper_card.key_findings` 等硬事实字段逐条带锚点或引用对应 `knowledge_points[].id`。
 2. 数值、变量、方法条件的 `quote` 必须与锚点处的原文一致（逐字核对）。
 3. 一个锚点可被多条笔记引用，但每条笔记的锚点必须唯一指向其真正出处；禁止把整段"摘要"笼统当作出处。
-4. 若某条笔记来自跨章节综合推断，写 `anchor="synthesized"`，并在 `related_terms` 或 `uncertainty` 中列出组成它的各源锚点，标 `confidence=medium/low`。
+4. 跨章节综合推断：优先把 2–4 个真实源锚点用 `;` 连接写入 `anchor`（如 `§2.2 ¶3 p.5; §3.1 ¶1 p.7`），每个源锚点都要通过 L1/L2。只有无法归到有限源段时才写 `anchor="synthesized"`，并必须在 `supporting_anchors` 列出各源锚点；不要放在 `related_terms` 里。
 
 ### 2.2 三级校验算法
 
@@ -35,8 +35,10 @@
 2. **章节存在性**：`§章节` 必须在 `section_skeleton` 中（大小写不敏感）。
 3. **页码有效性**：`p.页码` 在论文实际页数范围内（无页码则跳过）。
 4. **图表存在性**：`图N`/`表N`/`式(N)` 在 `figure_table_index` 中。
-5. **特殊锚点**：`synthesized`、`missing:图N` 判 `needs_review`（需人工复核），**不算格式错误**。
-6. **多锚点**：用 `;` 分隔，逐个校验。
+5. **特殊锚点**：`synthesized`、`missing:图N` 判 `needs_review`（机器无法定位单一出处），**不算格式错误**。`synthesized` 必须同时提供 `supporting_anchors`，且这些源锚点逐个通过 L1/L2。
+6. **多锚点**：用 `;` 分隔，逐个校验；这是跨章节综合的首选写法。
+
+> `needs_review` 是**定位状态**，不是内容可信度。不要因为它把综合结论改成 `uncertain`，见 2.3 与 `SKILL.md` 第 4.5 节。
 
 输出：`valid` / `invalid_format` / `section_not_found` / `page_out_of_range` / `figure_not_found` / `needs_review`。
 
@@ -68,7 +70,7 @@
 | `figure_not_found` | 检查图表索引，或标 `anchor="missing:图N"` |
 | `quote_mismatch` | 立即修正 `quote` 或标 `status="uncertain"` |
 | `quote_not_found` | 重新定位锚点或标 `status="uncertain"` |
-| `needs_review` | 加入 `human_confirm_required` |
+| `needs_review` | 若为 `synthesized`：核对 `supporting_anchors`，源锚点全过则保留 `confirmed`，源缺失才降 `uncertain`；其他情况加入 `human_confirm_required` |
 
 ## 3. 锚点不可用时的处置
 

@@ -59,7 +59,8 @@
 | `id` | string | 是 | 稳定 id（如 `kp-001`） |
 | `type` | string | 是 | concept / variable / method / finding / conclusion / limitation |
 | `content` | string | 是 | 条目内容，用规范术语表述 |
-| `anchor` | string | 是 | 来源锚点 |
+| `anchor` | string | 是 | 来源锚点；跨章节综合优先用 `;` 连接多个真实锚点 |
+| `supporting_anchors` | string[] | 否 | `anchor="synthesized"` 时必填：组成该综合结论的源锚点列表 |
 | `quote` | string | 否 | 原文原句（尤其数值/变量/方法条件） |
 | `related_terms` | string[] | 否 | 别名与关联术语 |
 | `confidence` | string | 是 | high / medium / low（依据是否为原文明示） |
@@ -80,7 +81,7 @@
 ## 4. 状态枚举
 
 - `status`（运行状态）：`in_progress`（进行中，过程占位）/ `success` / `partial` / `cannot_judge` / `refused`。**最终提交不得停留在 `in_progress`**，必须转为后四者之一。
-- `*_status`（事实状态）：`confirmed`（原文明示）/ `inferred`（由原文合理推断）/ `uncertain`（不确定）/ `conflict`（材料矛盾）/ `not_reported`（原文未报告）
+- `*_status`（事实状态）：`confirmed`（原文明示或源锚点完整的综合）/ `inferred`（由原文合理推断）/ `uncertain`（不确定）/ `conflict`（材料矛盾）/ `not_reported`（原文未报告）/ `possible_duplicate`（疑似重复，待确认）
 - `confidence`：`high` / `medium` / `low`
 - `type`：`concept` / `variable` / `method` / `finding` / `conclusion` / `limitation`
 
