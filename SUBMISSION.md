@@ -2,7 +2,7 @@
 
 ## 交付物
 
-- Skill 源目录：`submission/`（18 个 UTF-8 文本文件，含 `SKILL.md`、8 个 references、3 个 scripts、2 个 templates、1 个示例、README/QUICKSTART/GITHUB_URL.txt）。
+- Skill 源目录：`submission/`（19 个 UTF-8 文本文件，含 `SKILL.md`、8 个 references、4 个 scripts、2 个 templates、1 个示例、README/QUICKSTART/GITHUB_URL.txt）。
 - 打包：`submission.zip`（Skill 源文件包）；`playground-arm.zip`（CLI 生成并实际提交到 worker 的官方 bundle）；`submission-arm.zip` 为早期手工包，不再使用。
 - 提交记录：`submission-record.json`（有效提交 attempt **126537**，已进入 worker 队列；旧 attempt 122678 未进入评测）。
 - 实测与复现：`demo/`（Attention、LIGO、中文合成样例、契约演练、`reproduce.sh`）。
@@ -10,9 +10,9 @@
 ## 提交前本地检查
 
 ```bash
-find submission -type f | wc -l       # 17，限制 50
+find submission -type f | wc -l       # 19，限制 50
 find submission -type l              # 应为空，禁止符号链接
-du -sb submission                    # 约 106KB，限制 2MB
+du -sb submission                    # 应小于 2MB
 find submission -type f -size +500k  # 应为空
 python3 -m py_compile submission/scripts/*.py
 bash demo/reproduce.sh               # 需网络与 pdftotext
@@ -22,7 +22,7 @@ bash demo/reproduce.sh               # 需网络与 pdftotext
 
 ## GitHub 同步（已完成）
 
-2026-11-29 已通过 GitHub API 同步 41 个文件，commit：`2cc16cc277185965ca3450f9871d1baaffc99e14`。未登录只读检查已确认 `QUICKSTART.md`、`references/extraction-patterns.md`、`scripts/selftest.py`、`demo/benchmark.md`、`demo/workflow.png` 均可公开访问。
+2026-11-29 已通过 GitHub API 同步 41 个文件，最新 commit：`ec9f77a861111e6f863f9ade59f534aba14312be`。未登录只读检查已确认 `QUICKSTART.md`、`references/extraction-patterns.md`、`scripts/selftest.py`、`demo/benchmark.md`、`demo/workflow.png` 均可公开访问。
 
 建议仓库同时包含 Skill 与实测材料：
 

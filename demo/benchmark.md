@@ -44,6 +44,8 @@
 
 quote 含图表编号而 content 不含时（`Table 1 reports 98% accuracy` vs `准确率 98%`），原脚本误报 `number_mismatch: ['1']`。已修复：数值比对前剔除 `Table/Figure/Fig./表/图/式` 编号；修复后该用例通过，mock 与 LIGO 回归均保持 L1/L2=100%。
 
+后续又发现空 `knowledge_points` 时通过率汇总发生 `ZeroDivisionError`。现已统一为空集返回 `N/A`、退出码 0，并加入自测。新增 `scripts/check_contract.py` 检查契约字段缺失/空值、`case_id`、最终状态与附加元数据；mock 契约演练实测 `passed`。
+
 ## 6. 字段覆盖（人工核对）
 
 两个真实论文案例的 `paper_card` 均覆盖 7 个核心字段：`research_question / objects_data / methods / key_findings / conclusions / limitations / preconditions_scope`。这是按字段字典人工核对的结果，未做自动化统计。

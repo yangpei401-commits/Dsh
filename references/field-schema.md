@@ -80,7 +80,7 @@
 
 ## 4. 状态枚举
 
-- `status`（运行状态）：`in_progress`（进行中，过程占位）/ `success` / `partial` / `cannot_judge` / `refused`。**最终提交不得停留在 `in_progress`**，必须转为后四者之一。
+- `status`（运行状态）：`in_progress`（进行中，过程占位）/ `success`（核心路径完成、契约字段均有实质内容；未报告字段写“未报告”并列入 `uncertainty`）/ `partial`（契约字段保留但有实质空缺或核心路径未完成）/ `cannot_judge` / `refused`。可选增强未做不影响 `success`/`partial`。**最终提交不得停留在 `in_progress`**。
 - `*_status`（事实状态）：`confirmed`（原文明示或源锚点完整的综合）/ `inferred`（由原文合理推断）/ `uncertain`（不确定）/ `conflict`（材料矛盾）/ `not_reported`（原文未报告）/ `possible_duplicate`（疑似重复，待确认）
 - `confidence`：`high` / `medium` / `low`
 - `type`：`concept` / `variable` / `method` / `finding` / `conclusion` / `limitation`

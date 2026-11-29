@@ -83,6 +83,9 @@ python3 scripts/verify_anchors.py result.json paper.txt
 ### 自检
 
 ```bash
+# 契约结构与最终状态检查
+python3 scripts/check_contract.py /app/output/result.json /input/case.json
+
 # 离线自测脚本（合成用例，不依赖网络）
 python3 scripts/selftest.py
 

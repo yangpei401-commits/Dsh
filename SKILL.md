@@ -38,6 +38,7 @@ description: "把一篇真实科研论文/文献转化为与章节对齐、字�
 - `templates/notes.md`、`templates/result.json`：输出模板
 - `scripts/extract_structure.py`：章节骨架抽取（python3 标准库，无需安装）
 - `scripts/verify_anchors.py`：锚点三级校验工具（可独立运行）
+- `scripts/check_contract.py`：契约字段、空值、case_id 与最终状态校验
 - `scripts/selftest.py`：离线自测（合成用例，验证章节识别与锚点校验）
 - 本 Skill 安装于 `/skills/weekly-skill/`，以上路径均相对于该目录解析。
 
@@ -214,8 +215,9 @@ python3 scripts/verify_anchors.py <result.json> <论文文本文件>
 
 1. 写 `/app/output/result.json`：`case_id` + `output_contract` 全部字段 + `status`、`sources`、`uncertainty`、`change_log`、`machine_checkable`/`human_confirm_required`。
 2. 写 `/app/output/notes.md`：人可读的结构化笔记（章节对齐摘要 + 论文卡片 + 知识点清单 + 锚点 + 状态），供复查与复用。笔记语言跟随 task.md，未指定时默认中文；`quote` 始终保留原文原句。
-3. `status` 取值：`success`（全部完成）/`partial`（部分完成，写明缺口）/`cannot_judge`（材料不足无法判断）/`refused`（权限或格式原因拒绝，写明原因）。
-4. 复用标准库：详细字段字典、锚点格式、自检清单、异常处置见 `references/`；模板见 `templates/`；PDF 章节抽取脚本见 `scripts/`。
+3. `status` 取值：`success`（核心路径完成，且 `output_contract` 全字段均有实质内容；原文未报告的字段须写“未报告”并列入 `uncertainty`，不得留空）/`partial`（契约字段仍全部保留，但有字段只有 `null`/空值或核心路径未完成，写明缺口）/`cannot_judge`（材料不足无法判断）/`refused`（权限或格式原因拒绝，写明原因）。可选增强未做**不影响** `success`/`partial`，只记 `change_log`；最终不得停留在 `in_progress`。
+4. 最终落盘后运行 `python3 scripts/check_contract.py /app/output/result.json /input/case.json`；若返回 `failed`，必须修复缺失字段、空值或状态不一致后再交付。
+5. 复用标准库：详细字段字典、锚点格式、自检清单、异常处置见 `references/`；模板见 `templates/`；PDF 章节抽取脚本见 `scripts/`。
 
 ## 质量红线
 

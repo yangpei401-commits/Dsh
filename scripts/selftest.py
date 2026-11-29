@@ -4,11 +4,15 @@
 用法: python3 scripts/selftest.py
 全部通过时退出码 0；任一失败时退出码 1。合成用例不代表平台正式案例。
 """
+import json
 import os
+import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import check_contract as C  # noqa: E402
 import extract_structure as E  # noqa: E402
 import verify_anchors as V  # noqa: E402
 
@@ -66,6 +70,40 @@ check("figure/table number ignored", r["status"] == "passed", str(r.get("checks"
 # quote 数值与 content 真正不一致时必须失败
 r = V.validate_quote_consistency("We achieve 95% accuracy", "We achieve 95% accuracy", "准确率 96%")
 check("real numeric mismatch", r["status"] == "failed")
+
+# 无知识点的问答/翻译结果也应正常校验，不能零除崩溃
+with tempfile.TemporaryDirectory() as td:
+    rp = os.path.join(td, "result.json")
+    pp = os.path.join(td, "paper.txt")
+    with open(rp, "w", encoding="utf-8") as f:
+        json.dump({"case_id": "empty", "paper_card": {}, "knowledge_points": []}, f)
+    with open(pp, "w", encoding="utf-8") as f:
+        f.write("text")
+    proc = subprocess.run([sys.executable, os.path.join(HERE, "verify_anchors.py"), rp, pp],
+                          capture_output=True, text=True)
+    ok = proc.returncode == 0
+    if ok:
+        summary = json.loads(proc.stdout)["summary"]
+        ok = all(summary[k]["rate"] == "N/A" for k in
+                 ["level_1", "level_2", "level_3", "supporting_anchors"])
+    check("empty knowledge points", ok, proc.stderr[-300:])
+
+# 契约检查：完整结果通过；缺字段、空值、case_id 不一致和 in_progress 必须失败
+case = {"case_id": "c1", "output_contract": ["summary", "anchors"]}
+good = {"case_id": "c1", "summary": "有效摘要", "anchors": ["§1 ¶1 p.1"],
+        "status": "success", "sources": [{"path": "paper.pdf"}],
+        "uncertainty": [], "change_log": [{"step": "final"}]}
+r = C.check_contract(good, case)
+check("contract valid", r["status"] == "passed", json.dumps(r, ensure_ascii=False))
+bad = {"case_id": "c2", "summary": "", "status": "in_progress",
+       "sources": [], "uncertainty": [], "change_log": []}
+r = C.check_contract(bad, case)
+check("contract failures detected",
+      r["status"] == "failed" and r["missing_fields"] == ["anchors"]
+      and r["empty_fields"] == ["summary"] and not r["case_id_match"]
+      and not r["status_valid"] and not r["status_consistent"]
+      and r["empty_metadata"] == ["sources", "change_log"],
+      json.dumps(r, ensure_ascii=False))
 
 print("\n%d checks failed" % len(failures))
 sys.exit(1 if failures else 0)

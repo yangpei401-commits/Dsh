@@ -303,11 +303,14 @@ def main():
     sa_results = report["supporting_anchor_results"]
     sa_passed = sum(1 for r in sa_results if r["status"] == "passed")
     
+    def pct(passed, total):
+        return f"{passed/total*100:.1f}%" if total else "N/A"
+
     report["summary"] = {
-        "level_1": {"passed": l1_passed, "needs_review": l1_review, "total": len(report["level_1_results"]), "rate": f"{l1_passed/len(report['level_1_results'])*100:.1f}%"},
-        "level_2": {"passed": l2_passed, "total": len(report["level_2_results"]), "rate": f"{l2_passed/len(report['level_2_results'])*100:.1f}%" if report["level_2_results"] else "N/A"},
-        "level_3": {"passed": l3_passed, "needs_review": l3_review, "total": len(report["level_3_results"]), "rate": f"{l3_passed/len(report['level_3_results'])*100:.1f}%"},
-        "supporting_anchors": {"passed": sa_passed, "total": len(sa_results), "rate": f"{sa_passed/len(sa_results)*100:.1f}%" if sa_results else "N/A"},
+        "level_1": {"passed": l1_passed, "needs_review": l1_review, "total": len(report["level_1_results"]), "rate": pct(l1_passed, len(report["level_1_results"]))},
+        "level_2": {"passed": l2_passed, "total": len(report["level_2_results"]), "rate": pct(l2_passed, len(report["level_2_results"]))},
+        "level_3": {"passed": l3_passed, "needs_review": l3_review, "total": len(report["level_3_results"]), "rate": pct(l3_passed, len(report["level_3_results"]))},
+        "supporting_anchors": {"passed": sa_passed, "total": len(sa_results), "rate": pct(sa_passed, len(sa_results))},
     }
     
     json.dump(report, sys.stdout, ensure_ascii=False, indent=2)
