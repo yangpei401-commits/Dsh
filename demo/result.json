@@ -1,0 +1,456 @@
+{
+  "case_id": "demo-attention-2017",
+  "status": "success",
+  "paper_card": {
+    "title": "Attention Is All You Need",
+    "authors": [
+      "Ashish Vaswani",
+      "Noam Shazeer",
+      "Niki Parmar",
+      "Jakob Uszkoreit",
+      "Llion Jones",
+      "Aidan N. Gomez",
+      "Lukasz Kaiser",
+      "Illia Polosukhin"
+    ],
+    "year": "2017",
+    "venue": "NeurIPS 2017",
+    "doi": "",
+    "language": "en",
+    "research_question": "能否用纯注意力机制（去掉循环与卷积）构建序列转导模型，并提高并行度、降低训练成本",
+    "objects_data": "WMT 2014 EN-DE（约 4.5M 句对）、WMT 2014 EN-FR（36M 句对、32000 词表）、WSJ 英语成分句法解析",
+    "methods": [
+      {
+        "name": "Transformer",
+        "condition": "N=6 层；d_model=512；h=8 头；d_k=d_v=64；d_ff=2048",
+        "anchor": "§3.1 ¶1 p.3; §3.2 ¶3 p.5",
+        "status": "confirmed"
+      },
+      {
+        "name": "正弦位置编码",
+        "condition": "sin/cos 频率编码",
+        "anchor": "§3.5 ¶1 p.6",
+        "status": "confirmed"
+      },
+      {
+        "name": "Adam 优化器",
+        "condition": "β1=0.9, β2=0.98, ε=1e-9；warmup 4000 步",
+        "anchor": "§5.3 ¶1 p.7",
+        "status": "confirmed"
+      },
+      {
+        "name": "正则化",
+        "condition": "dropout 0.1；标签平滑 0.1",
+        "anchor": "§5.4 ¶1 p.8",
+        "status": "confirmed"
+      }
+    ],
+    "key_findings": [
+      "EN-DE 28.4 BLEU，超既有最佳（含集成）2+ BLEU（§Abstract ¶1 p.1；表2 p.8）",
+      "EN-FR 单模型 SOTA 41.8 BLEU，8 GPU 训练 3.5 天（§Abstract ¶1 p.1；表2 p.8）",
+      "WSJ 句法解析 92.7 F1（表4 p.10）"
+    ],
+    "conclusions": [
+      "首个完全基于注意力、以多头自注意力替换循环层的序列转导模型（§7 ¶1 p.10）"
+    ],
+    "limitations": [
+      "注意力可解释性仅少量方向被初步观察（§6.3 ¶2 p.9-10）",
+      "模型变体与正则化仅做小规模实验搜索（§6.3 p.9）"
+    ],
+    "preconditions_scope": [
+      "增益结论限定于 WMT 2014 EN-DE/EN-FR 与 WSJ 句法解析三个任务",
+      "正则化/模型变体结论来自小规模消融实验"
+    ],
+    "section_skeleton": [
+      {
+        "id": "§abstract",
+        "title": "Abstract",
+        "level": 1,
+        "page_start": "1",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§1",
+        "title": "1 Introduction",
+        "level": 1,
+        "page_start": "2",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§2",
+        "title": "2 Background",
+        "level": 1,
+        "page_start": "2",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§3",
+        "title": "3 Model Architecture",
+        "level": 1,
+        "page_start": "2",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§3.1",
+        "title": "3.1 Encoder and Decoder Stacks",
+        "level": 2,
+        "page_start": "3",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§3.2",
+        "title": "3.2 Attention",
+        "level": 2,
+        "page_start": "3",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§3.3",
+        "title": "3.3 Position-wise Feed-Forward Networks",
+        "level": 2,
+        "page_start": "5",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§3.4",
+        "title": "3.4 Embeddings and Softmax",
+        "level": 2,
+        "page_start": "5",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§3.5",
+        "title": "3.5 Positional Encoding",
+        "level": 2,
+        "page_start": "6",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§4",
+        "title": "4 Why Self-Attention",
+        "level": 1,
+        "page_start": "6",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§5",
+        "title": "5 Training",
+        "level": 1,
+        "page_start": "7",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§5.1",
+        "title": "5.1 Training Data and Batching",
+        "level": 2,
+        "page_start": "7",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§5.2",
+        "title": "5.2 Hardware and Schedule",
+        "level": 2,
+        "page_start": "7",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§5.3",
+        "title": "5.3 Optimizer",
+        "level": 2,
+        "page_start": "7",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§5.4",
+        "title": "5.4 Regularization",
+        "level": 2,
+        "page_start": "7",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§6",
+        "title": "6 Results",
+        "level": 1,
+        "page_start": "8",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§6.1",
+        "title": "6.1 Machine Translation",
+        "level": 2,
+        "page_start": "8",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§6.2",
+        "title": "6.2 Model Variations",
+        "level": 2,
+        "page_start": "8",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§6.3",
+        "title": "6.3 English Constituency Parsing",
+        "level": 2,
+        "page_start": "9",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§7",
+        "title": "7 Conclusion",
+        "level": 1,
+        "page_start": "10",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§references",
+        "title": "References",
+        "level": 1,
+        "page_start": "10",
+        "extraction_basis": "heading"
+      }
+    ],
+    "glossary": [
+      {
+        "canonical": "d_model",
+        "aliases": [
+          "dmodel",
+          "模型维度"
+        ],
+        "first_anchor": "§3.1 ¶1 p.3"
+      },
+      {
+        "canonical": "P_drop",
+        "aliases": [
+          "dropout 概率"
+        ],
+        "first_anchor": "§5.4 ¶1 p.8"
+      }
+    ],
+    "figure_table_index": [
+      {
+        "id": "表2",
+        "caption": "Transformer 优于既有 SOTA 的 BLEU",
+        "page": "8"
+      },
+      {
+        "id": "表3",
+        "caption": "模型变体消融",
+        "page": "9"
+      },
+      {
+        "id": "表4",
+        "caption": "英语成分句法解析结果",
+        "page": "10"
+      }
+    ]
+  },
+  "section_summaries": [
+    {
+      "section_id": "§3",
+      "purpose": "给出 Transformer 完整架构与超参",
+      "method": "堆叠编码器-解码器 + 多头注意力 + 前馈 + 位置编码",
+      "result": "架构定义（N=6、d_model=512、h=8 等）",
+      "conclusion_limitation": "组件自 §2 组装",
+      "key_anchors": [
+        "§3.1 ¶1 p.3",
+        "§3.2 ¶3 p.5"
+      ]
+    },
+    {
+      "section_id": "§6",
+      "purpose": "报告三个任务的实证结果",
+      "method": "机器翻译、模型变体消融、句法解析",
+      "result": "28.4/41.8 BLEU；92.7 F1",
+      "conclusion_limitation": "增益限于报告任务",
+      "key_anchors": [
+        "表2 p.8",
+        "表4 p.10"
+      ]
+    }
+  ],
+  "knowledge_points": [
+    {
+      "id": "kp-001",
+      "type": "variable",
+      "content": "编码器/解码器层数 N=6",
+      "anchor": "§3.1 ¶1 p.3",
+      "quote": "composed of a stack of N = 6 identical layers",
+      "related_terms": [
+        "层数"
+      ],
+      "confidence": "high",
+      "status": "confirmed",
+      "section_ref": "§3.1"
+    },
+    {
+      "id": "kp-002",
+      "type": "variable",
+      "content": "d_model=512，d_ff=2048",
+      "anchor": "§3.1 ¶1 p.3; §3.3 p.5",
+      "quote": "outputs of dimension dmodel = 512",
+      "related_terms": [
+        "模型维度"
+      ],
+      "confidence": "high",
+      "status": "confirmed",
+      "section_ref": "§3.1"
+    },
+    {
+      "id": "kp-003",
+      "type": "variable",
+      "content": "注意力头数 h=8，d_k=d_v=64",
+      "anchor": "§3.2 ¶3 p.5",
+      "quote": "h = 8 parallel attention layers",
+      "related_terms": [
+        "多头注意力"
+      ],
+      "confidence": "high",
+      "status": "confirmed",
+      "section_ref": "§3.2"
+    },
+    {
+      "id": "kp-004",
+      "type": "method",
+      "content": "正弦/余弦位置编码",
+      "anchor": "§3.5 ¶1 p.6",
+      "quote": "we use sine and cosine functions of different frequencies",
+      "related_terms": [
+        "positional encoding"
+      ],
+      "confidence": "high",
+      "status": "confirmed",
+      "section_ref": "§3.5"
+    },
+    {
+      "id": "kp-005",
+      "type": "variable",
+      "content": "Adam β1=0.9、β2=0.98、ε=1e-9，warmup 4000 步",
+      "anchor": "§5.3 ¶1 p.7",
+      "quote": "β1 = 0.9, β2 = 0.98",
+      "related_terms": [
+        "优化器"
+      ],
+      "confidence": "high",
+      "status": "confirmed",
+      "section_ref": "§5.3"
+    },
+    {
+      "id": "kp-006",
+      "type": "variable",
+      "content": "dropout 0.1；标签平滑 0.1",
+      "anchor": "§5.4 ¶1 p.8",
+      "quote": "Pdrop = 0.1",
+      "related_terms": [
+        "正则化"
+      ],
+      "confidence": "high",
+      "status": "confirmed",
+      "section_ref": "§5.4"
+    },
+    {
+      "id": "kp-007",
+      "type": "finding",
+      "content": "EN-DE 28.4 BLEU，超既有最佳 2+ BLEU",
+      "anchor": "§Abstract ¶1 p.1; 表2 p.8",
+      "quote": "achieves 28.4 BLEU",
+      "related_terms": [
+        "机器翻译"
+      ],
+      "confidence": "high",
+      "status": "confirmed",
+      "section_ref": "§6.1"
+    },
+    {
+      "id": "kp-008",
+      "type": "finding",
+      "content": "EN-FR 单模型 41.8 BLEU，8 GPU 3.5 天",
+      "anchor": "§Abstract ¶1 p.1; 表2 p.8",
+      "quote": "new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs",
+      "related_terms": [
+        "机器翻译"
+      ],
+      "confidence": "high",
+      "status": "confirmed",
+      "section_ref": "§6.1"
+    },
+    {
+      "id": "kp-009",
+      "type": "finding",
+      "content": "WSJ 句法解析 92.7 F1",
+      "anchor": "表4 p.10",
+      "quote": "",
+      "related_terms": [
+        "constituency parsing"
+      ],
+      "confidence": "high",
+      "status": "confirmed",
+      "section_ref": "§6.3"
+    },
+    {
+      "id": "kp-010",
+      "type": "limitation",
+      "content": "注意力可解释性仅少量方向被初步观察",
+      "anchor": "§6.3 ¶2 p.9-10",
+      "quote": "we performed only a small number of experiments",
+      "related_terms": [
+        "可解释性"
+      ],
+      "confidence": "medium",
+      "status": "confirmed",
+      "section_ref": "§6.3"
+    }
+  ],
+  "sources": [
+    {
+      "path": "attention.pdf",
+      "type": "pdf",
+      "role": "论文原文"
+    },
+    {
+      "path": "attention.txt",
+      "type": "text",
+      "role": "pdftotext 抽取文本"
+    }
+  ],
+  "uncertainty": [
+    {
+      "kind": "cannot_judge",
+      "detail": "位置编码可外推到更长序列为作者论断，未独立复现",
+      "anchor": "§3.5 p.6"
+    }
+  ],
+  "machine_checkable": [
+    "title",
+    "section_skeleton",
+    "methods[].condition 数值",
+    "knowledge_points[].anchor 存在性"
+  ],
+  "human_confirm_required": [
+    "conclusions 概括",
+    "limitations 归纳",
+    "glossary 归一化"
+  ],
+  "change_log": [
+    {
+      "step": "extract",
+      "note": "下载 PDF 并 pdftotext 抽取 40074 字符",
+      "time": ""
+    },
+    {
+      "step": "structure",
+      "note": "extract_structure.py 生成骨架并人工核对",
+      "time": ""
+    },
+    {
+      "step": "field",
+      "note": "逐章抽取、字段化、锚点核对",
+      "time": ""
+    },
+    {
+      "step": "selfcheck",
+      "note": "四问自检通过",
+      "time": ""
+    }
+  ]
+}

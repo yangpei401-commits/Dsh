@@ -18,10 +18,57 @@
 
 ## 2. 锚点校验规则
 
+### 2.1 基本要求
+
 1. 每个 `knowledge_points[]` 条目必须有 `anchor`；`paper_card.key_findings` 等硬事实字段逐条带锚点或引用对应 `knowledge_points[].id`。
 2. 数值、变量、方法条件的 `quote` 必须与锚点处的原文一致（逐字核对）。
-3. 一个锚点可被多条笔记引用，但每条笔记的锚点必须唯一指向其真正出处；禁止把整段“摘要”笼统当作出处。
+3. 一个锚点可被多条笔记引用，但每条笔记的锚点必须唯一指向其真正出处；禁止把整段"摘要"笼统当作出处。
 4. 若某条笔记来自跨章节综合推断，写 `anchor="synthesized"`，并在 `related_terms` 或 `uncertainty` 中列出组成它的各源锚点，标 `confidence=medium/low`。
+
+### 2.2 三级校验算法
+
+#### Level 1 — 存在性校验（自动化）
+
+权威实现：`scripts/verify_anchors.py`（命令：`python3 scripts/verify_anchors.py result.json paper.txt`）。依次校验：
+
+1. **格式**：匹配标准锚点写法，含无页码形式（`§2.3 ¶2`）、CJK 章节名（`§摘要`）、罗马数字（`§V`）、附录（`§App.A`）、无 § 关键词（`摘要 ¶1 p.1`）。
+2. **章节存在性**：`§章节` 必须在 `section_skeleton` 中（大小写不敏感）。
+3. **页码有效性**：`p.页码` 在论文实际页数范围内（无页码则跳过）。
+4. **图表存在性**：`图N`/`表N`/`式(N)` 在 `figure_table_index` 中。
+5. **特殊锚点**：`synthesized`、`missing:图N` 判 `needs_review`（需人工复核），**不算格式错误**。
+6. **多锚点**：用 `;` 分隔，逐个校验。
+
+输出：`valid` / `invalid_format` / `section_not_found` / `page_out_of_range` / `figure_not_found` / `needs_review`。
+
+#### Level 2 — 内容一致性校验（自动化）
+
+权威实现：`scripts/verify_anchors.py`。规则：
+
+1. **精确匹配**：`quote` 须出现在锚点位置的原文中。
+2. **数值一致性**：`quote` 中的数值必须是 `content` 数值的**子集**（`content` 可含额外汇总数值，如把两个结果合并成一条时）。NFKC 归一化后再比对（处理 `10⁻²¹` 等上下标）。
+3. **模糊匹配**（OCR/排版容错）：去空白、标点、大小写后匹配；或编辑距离 ≤ 3（短句）/ ≤ 5% 长度（长句）。
+
+输出：`quote_verified` / `quote_verified_fuzzy` / `quote_mismatch`（含 `number_mismatch`）/ `quote_not_found`。
+
+#### Level 3 — 语义相关性校验（需人工确认）
+
+对无 `quote` 或概括性条目：
+1. **关键词覆盖检查**：提取 `content` 中的核心名词/动词，检查是否在锚点位置原文中出现。
+2. **语义一致性判断**：需人工或语义模型判断 `content` 是否忠实于原文含义。
+3. **输出**：标记为 `semantically_consistent` / `needs_review`，后者加入 `human_confirm_required`。
+
+### 2.3 校验结果处理
+
+| 校验结果 | 处理动作 |
+|---|---|
+| `valid` + `quote_verified` | 通过，标 `status="confirmed"` |
+| `invalid_format` | 修正锚点格式后重新校验 |
+| `section_not_found` | 检查章节骨架是否完整，或锚点是否错误 |
+| `page_out_of_range` | 修正页码或标 `status="uncertain"` |
+| `figure_not_found` | 检查图表索引，或标 `anchor="missing:图N"` |
+| `quote_mismatch` | 立即修正 `quote` 或标 `status="uncertain"` |
+| `quote_not_found` | 重新定位锚点或标 `status="uncertain"` |
+| `needs_review` | 加入 `human_confirm_required` |
 
 ## 3. 锚点不可用时的处置
 

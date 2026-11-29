@@ -1,0 +1,305 @@
+{
+  "case_id": "mock-contract-001",
+  "status": "success",
+  "summary": "合成示例论文研究参数 α 对收敛速度的影响，提出 Algorithm A；结果显示其在所述范围内收敛更快，但增益仅在 α∈[0,5] 成立。",
+  "research_question": "参数 α 对收敛速度的影响（§1 ¶1 p.1）",
+  "methods": [
+    {
+      "name": "Algorithm A",
+      "condition": "learning rate 0.01，α=2",
+      "anchor": "§2 ¶1 p.1",
+      "status": "confirmed"
+    }
+  ],
+  "key_findings": [
+    "Algorithm A 收敛快 3×（图2 p.1）",
+    "表1 报告准确率 98%（表1 p.1）"
+  ],
+  "limitations": [
+    "增益仅在 α∈[0,5] 成立（§4 ¶1 p.1）"
+  ],
+  "anchors": [
+    "§1 ¶1 p.1",
+    "§2 ¶1 p.1",
+    "图2 p.1",
+    "表1 p.1",
+    "§4 ¶1 p.1",
+    "§conclusion ¶1 p.1"
+  ],
+  "paper_card": {
+    "title": "合成示例论文（mock-contract-001）",
+    "authors": [],
+    "year": "",
+    "venue": "合成样例",
+    "doi": "",
+    "language": "en",
+    "research_question": "参数 α 对收敛速度的影响（§1 ¶1 p.1）",
+    "objects_data": "合成样例文本，无真实数据集",
+    "methods": [
+      {
+        "name": "Algorithm A",
+        "condition": "learning rate 0.01，α=2",
+        "anchor": "§2 ¶1 p.1",
+        "status": "confirmed"
+      }
+    ],
+    "key_findings": [
+      "Algorithm A 收敛快 3×（图2 p.1）",
+      "表1 报告准确率 98%（表1 p.1）"
+    ],
+    "conclusions": [
+      "Algorithm A 在所述范围内优于基线（§conclusion ¶1 p.1）"
+    ],
+    "limitations": [
+      "增益仅在 α∈[0,5] 成立（§4 ¶1 p.1）"
+    ],
+    "preconditions_scope": [
+      "结论仅适用于合成样例及 α∈[0,5]"
+    ],
+    "section_skeleton": [
+      {
+        "id": "§abstract",
+        "title": "Abstract",
+        "level": 1,
+        "page_start": "1",
+        "role": "",
+        "follows_from": "",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§1",
+        "title": "1 Introduction",
+        "level": 1,
+        "page_start": "1",
+        "role": "",
+        "follows_from": "",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§1.1",
+        "title": "1.1 Motivation",
+        "level": 2,
+        "page_start": "1",
+        "role": "",
+        "follows_from": "",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§2",
+        "title": "2 Method",
+        "level": 1,
+        "page_start": "1",
+        "role": "",
+        "follows_from": "",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§3",
+        "title": "3 Results",
+        "level": 1,
+        "page_start": "1",
+        "role": "",
+        "follows_from": "",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§3.1",
+        "title": "3.1 Accuracy",
+        "level": 2,
+        "page_start": "1",
+        "role": "",
+        "follows_from": "",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§4",
+        "title": "4 Discussion",
+        "level": 1,
+        "page_start": "1",
+        "role": "",
+        "follows_from": "",
+        "extraction_basis": "heading"
+      },
+      {
+        "id": "§conclusion",
+        "title": "Conclusion",
+        "level": 1,
+        "page_start": "1",
+        "role": "",
+        "follows_from": "",
+        "extraction_basis": "heading"
+      }
+    ],
+    "glossary": [
+      {
+        "canonical": "α",
+        "aliases": [
+          "parameter α"
+        ],
+        "first_anchor": "§abstract ¶1 p.1"
+      }
+    ],
+    "figure_table_index": [
+      {
+        "id": "图2",
+        "caption": "Algorithm A 收敛更快",
+        "page": "1"
+      },
+      {
+        "id": "表1",
+        "caption": "准确率 98%",
+        "page": "1"
+      }
+    ]
+  },
+  "section_summaries": [
+    {
+      "section_id": "§2",
+      "purpose": "提出方法",
+      "method": "Algorithm A",
+      "result": "学习率 0.01，α=2",
+      "conclusion_limitation": "仅合成样例",
+      "key_anchors": [
+        "§2 ¶1 p.1"
+      ]
+    },
+    {
+      "section_id": "§3",
+      "purpose": "报告结果",
+      "method": "图2与表1",
+      "result": "收敛快3×，准确率98%",
+      "conclusion_limitation": "数值引自原文",
+      "key_anchors": [
+        "图2 p.1",
+        "表1 p.1"
+      ]
+    },
+    {
+      "section_id": "§4",
+      "purpose": "讨论适用范围",
+      "method": "范围限定",
+      "result": "增益仅在 α∈[0,5] 成立",
+      "conclusion_limitation": "超出范围无法判断",
+      "key_anchors": [
+        "§4 ¶1 p.1"
+      ]
+    }
+  ],
+  "knowledge_points": [
+    {
+      "id": "kp-001",
+      "type": "variable",
+      "content": "学习率 = 0.01",
+      "anchor": "§2 ¶1 p.1",
+      "quote": "learning rate 0.01",
+      "related_terms": [],
+      "confidence": "high",
+      "status": "confirmed",
+      "section_ref": "§2"
+    },
+    {
+      "id": "kp-002",
+      "type": "finding",
+      "content": "Algorithm A 收敛快 3×",
+      "anchor": "图2 p.1",
+      "quote": "Algorithm A converges 3× faster",
+      "related_terms": [],
+      "confidence": "high",
+      "status": "confirmed",
+      "section_ref": "§3"
+    },
+    {
+      "id": "kp-003",
+      "type": "finding",
+      "content": "表1 报告准确率 98%",
+      "anchor": "表1 p.1",
+      "quote": "Table 1 reports 98% accuracy",
+      "related_terms": [],
+      "confidence": "high",
+      "status": "confirmed",
+      "section_ref": "§3.1"
+    },
+    {
+      "id": "kp-004",
+      "type": "limitation",
+      "content": "增益仅在 α∈[0,5] 成立",
+      "anchor": "§4 ¶1 p.1",
+      "quote": "The gain holds only for α ∈ [0, 5]",
+      "related_terms": [],
+      "confidence": "high",
+      "status": "confirmed",
+      "section_ref": "§4"
+    },
+    {
+      "id": "kp-005",
+      "type": "conclusion",
+      "content": "Algorithm A 在所述范围内优于基线",
+      "anchor": "§conclusion ¶1 p.1",
+      "quote": "Algorithm A outperforms the baseline under the stated range",
+      "related_terms": [],
+      "confidence": "high",
+      "status": "confirmed",
+      "section_ref": "§conclusion"
+    }
+  ],
+  "sources": [
+    {
+      "path": "input/materials/mock.txt",
+      "type": "text",
+      "role": "合成样例论文文本（代替 mock.pdf 的文本层）"
+    },
+    {
+      "path": "input/case.json",
+      "type": "case",
+      "role": "契约输入"
+    },
+    {
+      "path": "input/task.md",
+      "type": "task",
+      "role": "任务说明"
+    }
+  ],
+  "uncertainty": [
+    {
+      "kind": "cannot_judge",
+      "detail": "本演练使用合成样例，不代表真实论文或平台正式案例结果",
+      "anchor": ""
+    }
+  ],
+  "machine_checkable": [
+    "output_contract 字段覆盖",
+    "section_skeleton",
+    "锚点 L1/L2"
+  ],
+  "human_confirm_required": [
+    "结论概括是否忠实",
+    "跨语言 L3 语义相关性"
+  ],
+  "change_log": [
+    {
+      "step": "0",
+      "note": "解析 case_id 与 output_contract；任务类型=总结/结构化；初始 status=in_progress",
+      "time": ""
+    },
+    {
+      "step": "1",
+      "note": "extract_structure.py 生成 8 条章节骨架",
+      "time": ""
+    },
+    {
+      "step": "2-3",
+      "note": "逐章抽取并字段化，5 条知识点",
+      "time": ""
+    },
+    {
+      "step": "4",
+      "note": "运行 verify_anchors.py 校验",
+      "time": ""
+    },
+    {
+      "step": "5",
+      "note": "契约字段回填完成，status 改为 success",
+      "time": ""
+    }
+  ]
+}

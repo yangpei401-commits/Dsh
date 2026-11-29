@@ -1,0 +1,5 @@
+{
+  "case_id": "mock-contract-001",
+  "task": "对该论文做章节对齐的文献总结，输出结构化笔记并保留原文锚点。",
+  "output_contract": ["summary", "research_question", "methods", "key_findings", "limitations", "anchors"]
+}

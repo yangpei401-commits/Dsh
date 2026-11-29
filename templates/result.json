@@ -1,7 +1,7 @@
 {
   "case_id": "{{从 /input/case.json 读取}}",
-  "status": "success",
-  "_output_contract_note": "本文件必须包含 /input/case.json 中 output_contract 定义的全部字段；以下为固定骨架字段，契约字段追加在后。",
+  "status": "in_progress",
+  "_output_contract_note": "本文件必须包含 /input/case.json 中 output_contract 定义的全部字段；以下为固定骨架字段，契约字段追加在后。status 为过程占位，最终必须改为 success/partial/cannot_judge/refused 之一，不得停留在 in_progress。正式输出时删除本 _output_contract_note 说明字段。",
   "paper_card": {
     "title": "",
     "authors": [],

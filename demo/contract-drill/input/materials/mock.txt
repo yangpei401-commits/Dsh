@@ -1,0 +1,31 @@
+Abstract
+
+We study the effect of parameter α on convergence.
+
+1 Introduction
+
+Solving large systems requires fast convergence.
+
+1.1 Motivation
+
+Existing methods fail when α > 1.
+
+2 Method
+
+We propose Algorithm A with learning rate 0.01 and α = 2.
+
+3 Results
+
+Figure 2 shows Algorithm A converges 3× faster.
+
+3.1 Accuracy
+
+Table 1 reports 98% accuracy.
+
+4 Discussion
+
+The gain holds only for α ∈ [0, 5].
+
+Conclusion
+
+Algorithm A outperforms the baseline under the stated range.

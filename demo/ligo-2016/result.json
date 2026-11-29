@@ -1,0 +1,91 @@
+{
+  "case_id": "demo-ligo-2016",
+  "status": "success",
+  "discipline": "physics",
+  "paper_card": {
+    "title": "Observation of Gravitational Waves from a Binary Black Hole Merger",
+    "authors": ["B. P. Abbott et al.", "LIGO Scientific Collaboration", "Virgo Collaboration"],
+    "year": "2016",
+    "venue": "Phys. Rev. Lett. 116, 061102",
+    "doi": "10.1103/PhysRevLett.116.061102",
+    "language": "en",
+    "research_question": "能否直接探测广义相对论预言的引力波并确认其天体物理起源",
+    "objects_data": "2015-09-14 09:50:45 UTC 两台 Advanced LIGO（H1/L1）同时观测的瞬态信号 GW150914",
+    "methods": [
+      {"name": "匹配滤波分析", "condition": "约 250,000 个致密双星波形模板", "anchor": "§V p.7", "status": "confirmed"},
+      {"name": "双搜索", "condition": "binary coalescence 与 generic transient", "anchor": "§V p.5-6", "status": "confirmed"}
+    ],
+    "key_findings": [
+      "SNR = 24，虚警率 <1/203,000 年，显著性 >5.1σ（摘要 ¶1 p.1；§V p.7）",
+      "峰值应变 1.0×10⁻²¹，频率 35–250 Hz（摘要 ¶1 p.1）",
+      "光度距离 410(+160/−180) Mpc，z=0.09（摘要 ¶1 p.1；表I p.7）",
+      "初始质量 36/29 M☉，最终 62 M☉，辐射 3.0 M☉c²（摘要 ¶1 p.1；表I p.7）"
+    ],
+    "conclusions": [
+      "首次直接探测引力波，首次观测双黑洞并合（摘要 ¶1 p.1；§VIII p.8）"
+    ],
+    "limitations": [
+      "仅两台探测器在观测，Virgo 升级中（§III p.3）",
+      "源参数为 90% 可信区间估计，含系统/统计不确定度（摘要 ¶1 p.1）"
+    ],
+    "preconditions_scope": [
+      "结论依赖波形模型与噪声/背景估计方法（§V-VI p.5-7）",
+      "质量与距离为模型反演值，非直接测量"
+    ],
+    "section_skeleton": [
+      {"id": "§I", "title": "I. INTRODUCTION", "level": 1, "page_start": "1", "extraction_basis": "heading"},
+      {"id": "§II", "title": "II. OBSERVATION", "level": 1, "page_start": "2", "extraction_basis": "heading"},
+      {"id": "§III", "title": "III. DETECTORS", "level": 1, "page_start": "3", "extraction_basis": "heading"},
+      {"id": "§IV", "title": "IV. DETECTOR VALIDATION", "level": 1, "page_start": "5", "extraction_basis": "heading"},
+      {"id": "§V", "title": "V. SEARCHES", "level": 1, "page_start": "5", "extraction_basis": "heading"},
+      {"id": "§VI", "title": "VI. SOURCE DISCUSSION", "level": 1, "page_start": "7", "extraction_basis": "heading"},
+      {"id": "§VII", "title": "VII. OUTLOOK", "level": 1, "page_start": "8", "extraction_basis": "heading"},
+      {"id": "§VIII", "title": "VIII. CONCLUSION", "level": 1, "page_start": "8", "extraction_basis": "heading"},
+      {"id": "§acknowledgments", "title": "ACKNOWLEDGMENTS", "level": 1, "page_start": "8", "extraction_basis": "heading"}
+    ],
+    "glossary": [
+      {"canonical": "M☉", "aliases": ["太阳质量", "solar mass"], "first_anchor": "摘要 ¶1 p.1"},
+      {"canonical": "Mpc", "aliases": ["百万秒差距", "megaparsec"], "first_anchor": "摘要 ¶1 p.1"},
+      {"canonical": "ρ̂c", "aliases": ["检测统计量", "detection statistic"], "first_anchor": "§V p.7"}
+    ],
+    "figure_table_index": [
+      {"id": "图1", "caption": "GW150914 在两探测器的时频图", "page": "2"},
+      {"id": "图2", "caption": "数值相对论波形与应变投影", "page": "3"},
+      {"id": "图3", "caption": "Advanced LIGO 探测器示意", "page": "4"},
+      {"id": "表1", "caption": "GW150914 源参数", "page": "7"}
+    ]
+  },
+  "section_summaries": [
+    {"section_id": "§II", "purpose": "报告联合观测与匹配滤波结果", "method": "匹配滤波 + 双探测器符合", "result": "SNR 24，波形与双黑洞模型吻合", "conclusion_limitation": "依赖波形模型", "key_anchors": ["摘要 ¶1 p.1", "图1 p.2"]},
+    {"section_id": "§V", "purpose": "给出两类搜索的显著性", "method": "binary coalescence / generic transient", "result": "5.1σ 与 4.6σ；ρ̂c=23.6", "conclusion_limitation": "显著性依赖背景估计", "key_anchors": ["§V p.6", "§V p.7"]},
+    {"section_id": "§VI", "purpose": "反演源参数", "method": "参数估计", "result": "质量 36/29→62 M☉，距离 410 Mpc，辐射 3.0 M☉c²", "conclusion_limitation": "90% 可信区间", "key_anchors": ["表1 p.7", "摘要 ¶1 p.1"]}
+  ],
+  "knowledge_points": [
+    {"id": "kp-001", "type": "variable", "content": "峰值引力波应变 1.0×10⁻²¹", "anchor": "摘要 ¶1 p.1", "quote": "peak gravitational-wave strain of 1.0 × 10−21", "related_terms": ["strain"], "confidence": "high", "status": "confirmed", "section_ref": "§II"},
+    {"id": "kp-002", "type": "variable", "content": "信号频率 35–250 Hz", "anchor": "摘要 ¶1 p.1", "quote": "sweeps upwards in frequency from 35 to 250 Hz", "related_terms": [], "confidence": "high", "status": "confirmed", "section_ref": "§II"},
+    {"id": "kp-003", "type": "variable", "content": "匹配滤波 SNR = 24", "anchor": "摘要 ¶1 p.1", "quote": "matched-filter signal-to-noise ratio of 24", "related_terms": ["SNR"], "confidence": "high", "status": "confirmed", "section_ref": "§II"},
+    {"id": "kp-004", "type": "variable", "content": "虚警率 <1/203,000 年，显著性 >5.1σ", "anchor": "摘要 ¶1 p.1", "quote": "less than 1 event per 203 000 years", "related_terms": ["false alarm rate"], "confidence": "high", "status": "confirmed", "section_ref": "§V"},
+    {"id": "kp-005", "type": "method", "content": "双搜索显著性 5.1σ / 4.6σ", "anchor": "§V p.6", "quote": "greater than 5.1σ and 4.6σ for the binary coalescence and the generic transient searches", "related_terms": [], "confidence": "high", "status": "confirmed", "section_ref": "§V"},
+    {"id": "kp-006", "type": "variable", "content": "光度距离 410(+160/−180) Mpc，z=0.09", "anchor": "摘要 ¶1 p.1", "quote": "luminosity distance of 410", "related_terms": ["redshift"], "confidence": "high", "status": "confirmed", "section_ref": "§VI"},
+    {"id": "kp-007", "type": "variable", "content": "初始黑洞质量 36 M☉、29 M☉；最终 62 M☉", "anchor": "摘要 ¶1 p.1", "quote": "initial black hole masses are 36", "related_terms": ["BH mass"], "confidence": "high", "status": "confirmed", "section_ref": "§VI"},
+    {"id": "kp-008", "type": "variable", "content": "3.0 M☉c² 以引力波辐射", "anchor": "摘要 ¶1 p.1", "quote": "radiated in gravitational waves", "related_terms": [], "confidence": "high", "status": "confirmed", "section_ref": "§VI"},
+    {"id": "kp-009", "type": "method", "content": "约 250,000 模板，ρ̂c=23.6", "anchor": "§V p.7", "quote": "Approximately 250 000 template waveforms", "related_terms": [], "confidence": "high", "status": "confirmed", "section_ref": "§V"},
+    {"id": "kp-010", "type": "finding", "content": "首次直接探测引力波与双黑洞并合", "anchor": "摘要 ¶1 p.1", "quote": "This is the first direct detection of gravitational waves", "related_terms": [], "confidence": "high", "status": "confirmed", "section_ref": "§VIII"}
+  ],
+  "sources": [
+    {"path": "ligo.pdf", "type": "pdf", "role": "论文原文"},
+    {"path": "ligo.txt", "type": "text", "role": "pdftotext 抽取文本"}
+  ],
+  "uncertainty": [
+    {"kind": "conflict", "detail": "两处虚警率口径不同：摘要 <1/203,000 年 vs §V 某搜索 1/8,400 年；属不同搜索类，非矛盾", "anchor": "§V p.7"},
+    {"kind": "cannot_judge", "detail": "5.1σ 显著性依赖背景估计方法，未独立重算", "anchor": "§V p.6"}
+  ],
+  "machine_checkable": ["section_skeleton", "数值型 knowledge_points", "anchor 页码存在性"],
+  "human_confirm_required": ["conclusions 概括", "limitations 归纳", "单位/符号归一化"],
+  "change_log": [
+    {"step": "extract", "note": "下载 arXiv PDF 并 pdftotext 抽取 74849 字符/16 页", "time": ""},
+    {"step": "structure", "note": "修复罗马数字章节识别后，得 I–VIII + ACKNOWLEDGMENTS", "time": ""},
+    {"step": "field", "note": "物理模板抽取，公式/装置图/数据图锚点", "time": ""},
+    {"step": "selfcheck", "note": "四问自检通过；标注搜索类虚警率差异", "time": ""}
+  ]
+}

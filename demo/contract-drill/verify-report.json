@@ -1,0 +1,159 @@
+{
+  "case_id": "mock-contract-001",
+  "total_knowledge_points": 5,
+  "level_1_results": [
+    {
+      "anchor": "§2 ¶1 p.1",
+      "level": 1,
+      "checks": {
+        "all": "valid"
+      },
+      "status": "passed",
+      "kp_id": "kp-001"
+    },
+    {
+      "anchor": "图2 p.1",
+      "level": 1,
+      "checks": {
+        "all": "valid"
+      },
+      "status": "passed",
+      "kp_id": "kp-002"
+    },
+    {
+      "anchor": "表1 p.1",
+      "level": 1,
+      "checks": {
+        "all": "valid"
+      },
+      "status": "passed",
+      "kp_id": "kp-003"
+    },
+    {
+      "anchor": "§4 ¶1 p.1",
+      "level": 1,
+      "checks": {
+        "all": "valid"
+      },
+      "status": "passed",
+      "kp_id": "kp-004"
+    },
+    {
+      "anchor": "§conclusion ¶1 p.1",
+      "level": 1,
+      "checks": {
+        "all": "valid"
+      },
+      "status": "passed",
+      "kp_id": "kp-005"
+    }
+  ],
+  "level_2_results": [
+    {
+      "level": 2,
+      "checks": {
+        "exact_match": "quote_verified",
+        "numbers": "consistent"
+      },
+      "status": "passed",
+      "kp_id": "kp-001"
+    },
+    {
+      "level": 2,
+      "checks": {
+        "exact_match": "quote_verified",
+        "numbers": "consistent"
+      },
+      "status": "passed",
+      "kp_id": "kp-002"
+    },
+    {
+      "level": 2,
+      "checks": {
+        "exact_match": "quote_verified",
+        "numbers": "consistent"
+      },
+      "status": "passed",
+      "kp_id": "kp-003"
+    },
+    {
+      "level": 2,
+      "checks": {
+        "exact_match": "quote_verified",
+        "numbers": "consistent"
+      },
+      "status": "passed",
+      "kp_id": "kp-004"
+    },
+    {
+      "level": 2,
+      "checks": {
+        "exact_match": "quote_verified",
+        "numbers": "consistent"
+      },
+      "status": "passed",
+      "kp_id": "kp-005"
+    }
+  ],
+  "level_3_results": [
+    {
+      "level": 3,
+      "checks": {
+        "cross_language": "cjk_notes_on_foreign_text"
+      },
+      "status": "needs_review",
+      "kp_id": "kp-001"
+    },
+    {
+      "level": 3,
+      "checks": {
+        "cross_language": "cjk_notes_on_foreign_text"
+      },
+      "status": "needs_review",
+      "kp_id": "kp-002"
+    },
+    {
+      "level": 3,
+      "checks": {
+        "cross_language": "cjk_notes_on_foreign_text"
+      },
+      "status": "needs_review",
+      "kp_id": "kp-003"
+    },
+    {
+      "level": 3,
+      "checks": {
+        "cross_language": "cjk_notes_on_foreign_text"
+      },
+      "status": "needs_review",
+      "kp_id": "kp-004"
+    },
+    {
+      "level": 3,
+      "checks": {
+        "cross_language": "cjk_notes_on_foreign_text"
+      },
+      "status": "needs_review",
+      "kp_id": "kp-005"
+    }
+  ],
+  "summary": {
+    "level_1": {
+      "passed": 5,
+      "needs_review": 0,
+      "total": 5,
+      "rate": "100.0%"
+    },
+    "level_2": {
+      "passed": 5,
+      "total": 5,
+      "rate": "100.0%"
+    },
+    "level_3": {
+      "passed": 0,
+      "needs_review": 5,
+      "total": 5,
+      "rate": "0.0%"
+    }
+  }
+}

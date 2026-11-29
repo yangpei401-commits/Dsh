@@ -79,7 +79,7 @@
 
 ## 4. 状态枚举
 
-- `status`（运行状态）：`success` / `partial` / `cannot_judge` / `refused`
+- `status`（运行状态）：`in_progress`（进行中，过程占位）/ `success` / `partial` / `cannot_judge` / `refused`。**最终提交不得停留在 `in_progress`**，必须转为后四者之一。
 - `*_status`（事实状态）：`confirmed`（原文明示）/ `inferred`（由原文合理推断）/ `uncertain`（不确定）/ `conflict`（材料矛盾）/ `not_reported`（原文未报告）
 - `confidence`：`high` / `medium` / `low`
 - `type`：`concept` / `variable` / `method` / `finding` / `conclusion` / `limitation`
@@ -88,3 +88,23 @@
 
 - 机器可判定：章节结构、标题、页码、锚点存在性、数值是否与原文一致、字段是否齐备。
 - 必须人工确认：结论性概括是否忠实、局限判断是否公允、术语归一化是否合理、承接关系是否准确。输出时在 `human_confirm_required` 列出。
+
+## 6. `output_contract` 字段映射
+
+契约字段名不必与本 Skill 默认字段同名。按字段名语义映射到已抽取内容，不因名称不同而留空：
+
+| 契约字段名（含常见变体） | 填充来源 |
+|---|---|
+| `summary` / `abstract` / `summary_zh` | 章节对齐摘要的压缩版，保留关键锚点 |
+| `research_question` / `question` / `objective` | `paper_card.research_question` |
+| `methods` / `methodology` / `approach` | `paper_card.methods[]`，含条件与锚点 |
+| `results` / `key_findings` / `findings` | `paper_card.key_findings[]` |
+| `conclusions` / `conclusion` | `paper_card.conclusions[]` |
+| `limitations` / `limitation` | `paper_card.limitations[]` |
+| `anchors` / `evidence` / `citations` | 从 `knowledge_points[].anchor` 汇总去重，保留对应关系 |
+| `answer` / `answers` | 问答任务：逐问回答，答案内嵌锚点 |
+| `translation` / `translated_text` | 翻译任务：译文，标注"供参考，以原文为准" |
+| `claims` / `verifications` | 核验任务：逐论断给 supported/refuted/cannot_judge + 证据锚点 |
+| `knowledge_points` / `concepts` / `terms` | 知识点条目或术语表 |
+
+未识别字段：先按字段名语义选择最接近的内容；确实无法从原文获得时填 `null` 或"未报告"，并在 `uncertainty` 说明。**禁止省略契约字段，也禁止为凑字段编造内容。**

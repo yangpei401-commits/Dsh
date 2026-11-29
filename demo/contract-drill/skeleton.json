@@ -1,0 +1,74 @@
+[
+  {
+    "id": "§abstract",
+    "title": "Abstract",
+    "level": 1,
+    "page_start": "1",
+    "role": "",
+    "follows_from": "",
+    "extraction_basis": "heading"
+  },
+  {
+    "id": "§1",
+    "title": "1 Introduction",
+    "level": 1,
+    "page_start": "1",
+    "role": "",
+    "follows_from": "",
+    "extraction_basis": "heading"
+  },
+  {
+    "id": "§1.1",
+    "title": "1.1 Motivation",
+    "level": 2,
+    "page_start": "1",
+    "role": "",
+    "follows_from": "",
+    "extraction_basis": "heading"
+  },
+  {
+    "id": "§2",
+    "title": "2 Method",
+    "level": 1,
+    "page_start": "1",
+    "role": "",
+    "follows_from": "",
+    "extraction_basis": "heading"
+  },
+  {
+    "id": "§3",
+    "title": "3 Results",
+    "level": 1,
+    "page_start": "1",
+    "role": "",
+    "follows_from": "",
+    "extraction_basis": "heading"
+  },
+  {
+    "id": "§3.1",
+    "title": "3.1 Accuracy",
+    "level": 2,
+    "page_start": "1",
+    "role": "",
+    "follows_from": "",
+    "extraction_basis": "heading"
+  },
+  {
+    "id": "§4",
+    "title": "4 Discussion",
+    "level": 1,
+    "page_start": "1",
+    "role": "",
+    "follows_from": "",
+    "extraction_basis": "heading"
+  },
+  {
+    "id": "§conclusion",
+    "title": "Conclusion",
+    "level": 1,
+    "page_start": "1",
+    "role": "",
+    "follows_from": "",
+    "extraction_basis": "heading"
+  }
+]
