@@ -46,9 +46,11 @@ description: "把一篇真实科研论文/文献转化为与章节对齐、字�
 
 执行分两层，避免流程挤占内容：
 
-- **核心交付路径（必须完成）**：第 0 步读契约并先落盘 → 第 1 步建立骨架 → 第 2 步按契约抽取硬事实 → 第 3 步填满全部契约字段与论文卡片核心字段 → 第 4 步完成 L1/L2 机器校验 → 第 5 步写 `result.json` 与 `notes.md`。
+- **核心交付路径（必须完成）**：第 0 步读契约并先落盘 → 第 2 步抽取任务所需内容 → 第 3 步填满全部契约字段 → 第 4 步完成 L1/L2 机器校验 → 第 5 步写 `result.json` 与 `notes.md`。
+  - **总结/知识结构化**：第 1 步章节骨架、论文卡片核心字段、章节摘要均属核心。
+  - **问答/翻译/提取/核验**：契约字段与证据锚点优先；第 1 步完整骨架、论文卡片和章节摘要降为可选，只保留定位答案所需的最小节段。
 - **可选增强（预算充足再做）**：2.5 四要素汇总表、3.3 语义归并、完整图表索引、扩展术语表、L3 逐条人工复核。
-- **预算不足时的取舍顺序**：`output_contract` 全字段非空 > 硬事实锚点通过 L1/L2 > 论文卡片核心字段 > 章节摘要 > 知识点扩展 > 可选增强。可选增强未做不写入 `uncertainty`，只在 `change_log` 记“预算不足，已跳过”。
+- **预算不足时的取舍顺序**：`output_contract` 全字段有实质内容或明确的“不适用/未报告”说明 > 硬事实锚点通过 L1/L2 > 当前任务类型要求的论文卡片/章节摘要 > 知识点扩展 > 可选增强。可选增强未做不写入 `uncertainty`，只在 `change_log` 记“预算不足，已跳过”。
 
 ### 第 0 步 输入识别与边界确认
 
@@ -104,6 +106,15 @@ description: "把一篇真实科研论文/文献转化为与章节对齐、字�
 - **数据/实验设置**：数据集、规模、划分、训练超参、硬件、评估指标、基线逐项成条带锚点（完整性清单见 references）。
 - **结果**：识别 "Table X shows..."、"We achieve..."、"Compared to..."、"The results show..." 等 → 输出 `数值/趋势 + 指标 + 对比基准 + 图表号`，数值必须引用原文原句。
 - **结论与局限**：识别 "In conclusion..."、"We show that..."、"Limitations..."、"However..."、"Future work..." 等 → 输出 `结论 + 成立前提 + 适用范围 + 局限`，局限区分"作者自述"与"观察所得"。
+
+#### 2.4 表格与图的结果抽取（实验类论文核心）
+
+正文未复述的表格/图数值不得遗漏：
+
+1. 对正文引用的每个关键表/图，先读表题/图题，确认它支撑的结论，并登记 `figure_table_index`（`id`、`caption`、`page`、关键值 `key_values`）。
+2. 结果表至少抽取：指标、本文数值、最强基线/对照、实验条件（数据集、样本、单位）；每项用 `表N p.X` 锚定。
+3. 图中的明确标注数值可直接摘录；只有视觉趋势时写趋势并标 `status="inferred"`，**不得目测编造数值**。
+4. 图表未被文本工具抽取到时，记 `anchor="missing:表N"` 或 `missing:图N`，在 `uncertainty` 说明，不得拿正文中的另一指标顶替。
 
 #### 2.5 四要素汇总表（可选增强；预算紧张时跳过）
 
@@ -215,7 +226,7 @@ python3 scripts/verify_anchors.py <result.json> <论文文本文件>
 
 1. 写 `/app/output/result.json`：`case_id` + `output_contract` 全部字段 + `status`、`sources`、`uncertainty`、`change_log`、`machine_checkable`/`human_confirm_required`。
 2. 写 `/app/output/notes.md`：人可读的结构化笔记（章节对齐摘要 + 论文卡片 + 知识点清单 + 锚点 + 状态），供复查与复用。笔记语言跟随 task.md，未指定时默认中文；`quote` 始终保留原文原句。
-3. `status` 取值：`success`（核心路径完成，且 `output_contract` 全字段均有实质内容；原文未报告的字段须写“未报告”并列入 `uncertainty`，不得留空）/`partial`（契约字段仍全部保留，但有字段只有 `null`/空值或核心路径未完成，写明缺口）/`cannot_judge`（材料不足无法判断）/`refused`（权限或格式原因拒绝，写明原因）。可选增强未做**不影响** `success`/`partial`，只记 `change_log`；最终不得停留在 `in_progress`。
+3. `status` 取值：`success`（核心路径完成，且 `output_contract` 全字段均有实质内容；原文未报告的字段须写“未报告”并列入 `uncertainty`，不适用字段写“不适用：原因”，不得留空）/`partial`（契约字段仍全部保留，但有字段只有 `null`/空值或核心路径未完成，写明缺口）/`cannot_judge`（材料不足无法判断）/`refused`（权限或格式原因拒绝，写明原因）。可选增强未做**不影响** `success`/`partial`，只记 `change_log`；最终不得停留在 `in_progress`。
 4. 最终落盘后运行 `python3 scripts/check_contract.py /app/output/result.json /input/case.json`；若返回 `failed`，必须修复缺失字段、空值或状态不一致后再交付。
 5. 复用标准库：详细字段字典、锚点格式、自检清单、异常处置见 `references/`；模板见 `templates/`；PDF 章节抽取脚本见 `scripts/`。
 

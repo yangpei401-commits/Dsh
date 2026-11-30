@@ -80,7 +80,7 @@
 
 ## 4. 状态枚举
 
-- `status`（运行状态）：`in_progress`（进行中，过程占位）/ `success`（核心路径完成、契约字段均有实质内容；未报告字段写“未报告”并列入 `uncertainty`）/ `partial`（契约字段保留但有实质空缺或核心路径未完成）/ `cannot_judge` / `refused`。可选增强未做不影响 `success`/`partial`。**最终提交不得停留在 `in_progress`**。
+- `status`（运行状态）：`in_progress`（进行中，过程占位）/ `success`（核心路径完成、契约字段均有实质内容；未报告字段写“未报告”并列入 `uncertainty`，不适用字段写“不适用：原因”）/ `partial`（契约字段保留但有实质空缺或核心路径未完成）/ `cannot_judge` / `refused`。可选增强未做不影响 `success`/`partial`。**最终提交不得停留在 `in_progress`**。
 - `*_status`（事实状态）：`confirmed`（原文明示或源锚点完整的综合）/ `inferred`（由原文合理推断）/ `uncertain`（不确定）/ `conflict`（材料矛盾）/ `not_reported`（原文未报告）/ `possible_duplicate`（疑似重复，待确认）
 - `confidence`：`high` / `medium` / `low`
 - `type`：`concept` / `variable` / `method` / `finding` / `conclusion` / `limitation`
@@ -107,5 +107,23 @@
 | `translation` / `translated_text` | 翻译任务：译文，标注"供参考，以原文为准" |
 | `claims` / `verifications` | 核验任务：逐论断给 supported/refuted/cannot_judge + 证据锚点 |
 | `knowledge_points` / `concepts` / `terms` | 知识点条目或术语表 |
+
+### 6.1 字段最低内容标准
+
+字段“非空”不等于合格。交付前逐项达到下列最低标准：
+
+| 字段 | 最低内容要求 |
+|---|---|
+| `summary` | 研究问题 + 方法 + 关键结果 + 结论/适用范围 |
+| `research_question` | 研究对象 + 目标 + 待解决问题 |
+| `methods` | 方法名 + 核心思想 + 关键条件/参数 + 锚点 |
+| `key_findings` / `results` | 数值或趋势 + 指标 + 对比基准 + 实验条件 + 锚点 |
+| `conclusions` | 明确论断 + 成立前提/适用范围 + 证据锚点 |
+| `limitations` | 具体局限，区分作者自述与读者推断；禁止只写“仍需进一步研究” |
+| `anchors` / `evidence` | 每条硬事实能解析到章节段落、表或图，而非笼统“原文提到” |
+| `answer` / `answers` | 先直接回答，再给证据；不得用大段背景代替答案 |
+| `translation` | 覆盖任务指定范围；不得用摘要代替翻译 |
+
+字段对任务不适用时（例如纯翻译任务的 `research_question`），填 **“不适用：原因”**。这是有效处置，不是空字段；不得为凑字段写泛泛内容。
 
 未识别字段：先按字段名语义选择最接近的内容；确实无法从原文获得时填 `null` 或"未报告"，并在 `uncertainty` 说明。**禁止省略契约字段，也禁止为凑字段编造内容。**

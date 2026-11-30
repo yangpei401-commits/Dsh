@@ -36,7 +36,7 @@ scripts/
   extract_structure.py          从抽取文本识别章节骨架与段落/页码边界
   verify_anchors.py             锚点三级校验工具（可独立运行）
   check_contract.py             契约字段、空值、case_id 与最终状态校验
-  selftest.py                   离线自测（16 项合成用例，不依赖网络）
+  selftest.py                   离线自测（18 项合成用例，不依赖网络）
 examples/
   minimal-example.md            最小调用示例（示意，非正式案例答案）
 ```

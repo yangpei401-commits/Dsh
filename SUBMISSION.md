@@ -4,7 +4,7 @@
 
 - Skill 源目录：`submission/`（19 个 UTF-8 文本文件，含 `SKILL.md`、8 个 references、4 个 scripts、2 个 templates、1 个示例、README/QUICKSTART/GITHUB_URL.txt）。
 - 打包：`submission.zip`（Skill 源文件包）；`playground-arm.zip`（CLI 生成并实际提交到 worker 的官方 bundle）；`submission-arm.zip` 为早期手工包，不再使用。
-- 提交记录：`submission-record.json`（有效提交 attempt **126537**，已进入 worker 队列；旧 attempt 122678 未进入评测）。
+- 提交记录：`submission-record.json`（最新 attempt **127237** 为 80.67 分；上一版 126537 为 77.0 分；旧 attempt 122678 未进入评测）。
 - 实测与复现：`demo/`（Attention、LIGO、中文合成样例、契约演练、`reproduce.sh`）。
 
 ## 提交前本地检查
@@ -22,7 +22,7 @@ bash demo/reproduce.sh               # 需网络与 pdftotext
 
 ## GitHub 同步（已完成）
 
-2026-11-29 已通过 GitHub API 同步 41 个文件，最新 commit：`ec9f77a861111e6f863f9ade59f534aba14312be`。未登录只读检查已确认 `QUICKSTART.md`、`references/extraction-patterns.md`、`scripts/selftest.py`、`demo/benchmark.md`、`demo/workflow.png` 均可公开访问。
+2026-11-29 已通过 GitHub API 同步 42 个文件，最新 commit：`725cc9af6a43071ae11fa2254885ce1c5ad6e88e`。未登录只读检查已确认 `QUICKSTART.md`、`references/extraction-patterns.md`、`scripts/selftest.py`、`demo/benchmark.md`、`demo/workflow.png` 均可公开访问。
 
 建议仓库同时包含 Skill 与实测材料：
 
@@ -57,10 +57,12 @@ playground submit --challenge-id product-arena-06-6d8cf72b \
   --outputs submission --skill submission --trace <真实trace> --dry-run
 playground submit --challenge-id product-arena-06-6d8cf72b \
   --outputs submission --skill submission --trace <真实trace>
-playground status --attempt-id 126537 --bundle
+playground status --attempt-id 127237 --bundle
 ```
 
-有效提交：attempt **126537**，`method=Playground CLI submission`，worker 返回 `job_id=99098`、`status=queued`，bundle 含 68 个条目、1 个 Skill。平台随后显示 `scoringQueue.stage=queued`，队列位置曾为 684。当前 `score=0.0` 仍未评分占位，需等待 worker 执行。
+最新提交：attempt **127237** 已完成评分：`status=scored`、`outcome=partial`、**80.67 分**，Harbor 完整执行且 `harbor_errors=0`、`trace_factor=1.0`。
+
+上一版 attempt **126537**：**77.0 分**。历史较高提交 attempt **120404**：**84.33 分**。
 
 ## 平台 API 尝试（未进入实际评测，勿重复）
 

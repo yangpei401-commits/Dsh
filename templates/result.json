@@ -30,7 +30,9 @@
       }
     ],
     "glossary": [],
-    "figure_table_index": []
+    "figure_table_index": [
+      { "id": "表1", "caption": "", "page": "", "key_values": [] }
+    ]
   },
   "section_summaries": [
     {

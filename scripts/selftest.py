@@ -104,6 +104,15 @@ check("contract failures detected",
       and not r["status_valid"] and not r["status_consistent"]
       and r["empty_metadata"] == ["sources", "change_log"],
       json.dumps(r, ensure_ascii=False))
+partial = dict(good, summary="", status="partial")
+r = C.check_contract(partial, case)
+check("contract partial empty allowed",
+      r["status"] == "passed" and r["empty_fields"] == ["summary"]
+      and r["status_consistent"], json.dumps(r, ensure_ascii=False))
+not_applicable = dict(good, summary="不适用：纯翻译任务")
+r = C.check_contract(not_applicable, case)
+check("contract not-applicable accepted", r["status"] == "passed",
+      json.dumps(r, ensure_ascii=False))
 
 print("\n%d checks failed" % len(failures))
 sys.exit(1 if failures else 0)
