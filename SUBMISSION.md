@@ -22,7 +22,7 @@ bash demo/reproduce.sh               # 需网络与 pdftotext
 
 ## GitHub 同步（已完成）
 
-2026-11-29 已通过 GitHub API 同步 42 个文件，最新 commit：`725cc9af6a43071ae11fa2254885ce1c5ad6e88e`。未登录只读检查已确认 `QUICKSTART.md`、`references/extraction-patterns.md`、`scripts/selftest.py`、`demo/benchmark.md`、`demo/workflow.png` 均可公开访问。
+2026-11-30 已通过 GitHub API 完成同步；最新 commit 以仓库页面和本地 `submission-record.json` 为准。未登录只读检查已确认 `QUICKSTART.md`、`references/extraction-patterns.md`、`scripts/selftest.py`、`demo/benchmark.md`、`demo/workflow.png` 均可公开访问。
 
 建议仓库同时包含 Skill 与实测材料：
 
