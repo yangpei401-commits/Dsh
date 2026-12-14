@@ -1,0 +1,11 @@
+# 核心依赖（评测环境 scientific-python 已预装；版本为本地验证环境）
+numpy>=1.23
+pandas>=2.0
+scipy>=1.10
+matplotlib>=3.5
+
+# 可选：读取 Excel
+# xlrd>=2.0.1     # .xls
+# openpyxl>=3.1   # .xlsx
+
+# 标准库 sqlite3 随 Python 提供，无需安装
