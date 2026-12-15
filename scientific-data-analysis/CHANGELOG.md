@@ -1,0 +1,43 @@
+# Changelog
+
+## v1.2 — 2026-12-15
+
+### Added (statistics & modeling)
+- `compare_paired(df, before, after)`: paired t / Wilcoxon signed-rank with Shapiro on differences, effect size (`cohen_dz` / `rank_biserial_r`) and 95% CI.
+- `categorical_association(df, row, col)`: chi-square (Fisher exact for 2×2 with expected < 5) + Cramér's V + contingency table.
+- `correlation(..., nan_policy="pairwise"|"listwise")`: 95% CI (Fisher z) and per-pair `n_pairs`.
+- `ols(...)["diagnostics"]`: residual Shapiro-Wilk, Durbin-Watson, Breusch-Pagan LM test, per-feature VIF, condition number.
+- Post-hoc pairwise details: mean/median difference, 95% CI, Cohen's d or rank-biserial r.
+- Classification: `stratified_split`, `train_test_evaluate_classifier` (k-NN / one-vs-rest logistic regression), `cross_validate_classifier` (stratified k-fold), `classification_metrics` (accuracy, confusion matrix, per-class P/R/F1, macro/weighted F1).
+- Clustering: `standardize`, `kmeans` (k-means++ / n_init, deterministic seed, silhouette, centroids), `silhouette_score`, `elbow_curve`.
+
+### Added (data handling & evidence)
+- `run_case.py` bootstrap: `discover_inputs` (file SHA256 + preview), `load_case` (case.json + sibling task.md), output_contract extraction from dict/list/wrapper objects and task.md text (JSON block or bullets), per-table inventory, `00_inventory.md/json`, `result_skeleton.json` (not a result), run.log header.
+- `first_table`, `profile_tables`, `detect_sentinels`, `check_schema`, `merge_with_report`.
+- `CleanLedger.replace_values`, `winsorize`, `flag_outliers`; `filter_rows(reset_index=False)` preserves original row indices for traceability.
+- Plot sidecar data CSVs (`<stem>_data.csv`, `_corr_r/_corr_p/_corr_n.csv`, `_confusion.csv`); new plots: `plot_residual_diagnostics`, `plot_qq`, `plot_confusion_matrix`, `plot_elbow_curve`; CJK font fallback.
+- `write_result_json(..., provenance=...)`; `write_run_log` accepts captured stdout/stderr/returncode/duration; `append_run_log`; `file_sha256`.
+- `check_result_coverage` now returns `contract_defined`/`required_count`/`note` and never reports complete for an empty contract.
+- Selftest expanded from 11 to 28 checks; full synthetic `examples/example_case` + `examples/run_example.py`; local benchmark `examples/benchmark_demo.py` + `examples/benchmark_result.json`.
+- `LICENSE` (MIT), `CHANGELOG.md`, enriched `templates/report.md` (10 sections), `templates/checklist.md`, `templates/result_schema.json`.
+
+### Fixed
+- `_save_fig` crashed with `FileNotFoundError` on relative filenames (`os.makedirs("")`).
+- Single-sheet Excel / single-table SQLite now return a DataFrame (multi-table returns dict; use `first_table`).
+- Encoding detection order now `utf-8-sig → utf-8 → gbk → cp1252 → latin-1` (single-byte fallbacks last).
+- Delimiter detection uses `csv.reader` so commas inside quoted fields are not misread.
+- Malformed CSV rows: lenient retry (`on_bad_lines="skip"`) with readable error if still failing.
+- `plot_scatter` keeps missing group labels (`dropna=False`); correlation heatmap can save sidecar CSVs.
+
+## v1.1
+
+- Added pandas-3 StringDtype handling in `coerce_numeric` (only ≥90% numeric-like columns).
+- Recursive strict-JSON conversion (`NaN/Inf → null`).
+- Implemented Holm correction, Tukey HSD post-hoc with fallback; documented and tested.
+- Cleaning ledger records `removed_row_indices`; plots annotate n.
+- `render_report` raises on missing placeholders; OLS rejects non-numeric features and flags rank deficiency.
+- `sqlite_schema`, `load_case`, `output_contract_fields`, `check_result_coverage`, `--selftest`.
+
+## v1.0
+
+- Initial Skill: seven-phase pipeline, `datasteps.py` primitives (read/inventory/ledger/group comparison/correlation/OLS/plots/report/result.json), references, templates, minimal example.
