@@ -237,6 +237,35 @@ def sqlite_schema(path: str) -> dict:
         con.close()
 
 
+def sqlite_query(path, sql, params=None):
+    """Run a read-only SQL query against a SQLite database → (DataFrame, meta).
+
+    Only SELECT / WITH / PRAGMA / EXPLAIN statements are accepted; write
+    statements raise ValueError (use sqlite3 directly for schema changes).
+    meta records the SQL text, row count and column names for the audit trail.
+    """
+    _require("pandas")
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"database not found: {path}")
+    if not re.match(r"^\s*(select|with|pragma|explain)\b", str(sql), flags=re.I):
+        raise ValueError("sqlite_query only allows read-only SELECT/WITH/PRAGMA/EXPLAIN statements")
+    con = None
+    try:
+        try:
+            uri_path = os.path.abspath(path).replace("\\", "/")
+            con = sqlite3.connect(f"file:{uri_path}?mode=ro", uri=True)
+        except Exception:
+            con = sqlite3.connect(path)
+        df = _pd.read_sql_query(sql, con, params=params)
+    except Exception as e:
+        raise RuntimeError(f"SQLite query failed for {path}: {e}; sql={str(sql)[:300]}") from e
+    finally:
+        if con is not None:
+            con.close()
+    return df, {"sql": str(sql), "n_rows": int(len(df)), "columns": [str(c) for c in df.columns],
+                "params": _to_jsonable(params) if params is not None else None}
+
+
 def read_table(path: str, **read_kwargs):
     """Read a CSV/TSV/Excel/SQLite file into (data, meta).
 
@@ -306,6 +335,42 @@ def read_table(path: str, **read_kwargs):
             meta["shape"] = sheets[s].shape
             return sheets[s], meta
         return sheets, meta
+
+    if ext in (".json", ".jsonl"):
+        try:
+            with open(path, "r", encoding="utf-8-sig", errors="replace") as f:
+                if ext == ".jsonl":
+                    rows = [json.loads(ln) for ln in f if ln.strip()]
+                    df = _pd.DataFrame(rows)
+                    return df, {"format": "jsonl", "shape": df.shape, "warnings": warnings_}
+                data = json.load(f)
+        except Exception as e:
+            raise RuntimeError(f"JSON parse failed for {path}: {e}") from e
+        if isinstance(data, list):
+            df = _pd.DataFrame(data)
+            return df, {"format": "json", "shape": df.shape, "warnings": warnings_}
+        if isinstance(data, dict):
+            try:
+                df = _pd.DataFrame(data)
+                if len(df) > 0:
+                    return df, {"format": "json", "shape": df.shape, "warnings": warnings_}
+            except Exception:
+                pass
+            tables = {}
+            for k, v in data.items():
+                if isinstance(v, list) and v and isinstance(v[0], dict):
+                    tables[str(k)] = _pd.DataFrame(v)
+                elif isinstance(v, dict) and v and all(isinstance(vv, list) for vv in v.values()):
+                    tables[str(k)] = _pd.DataFrame(v)
+            if tables:
+                meta = {"format": "json", "tables": list(tables.keys()),
+                        "shape": {k: d.shape for k, d in tables.items()}, "warnings": warnings_}
+                if len(tables) == 1:
+                    k = next(iter(tables))
+                    meta["table"] = k; meta["shape"] = tables[k].shape
+                    return tables[k], meta
+                return tables, meta
+        raise ValueError(f"Unsupported JSON table structure in {path}: expected list of records or dict of lists")
 
     # plain text
     encoding = detect_encoding(path)
@@ -741,6 +806,42 @@ def describe_groups(df, group, value):
     return out
 
 
+def describe_numeric(df, columns=None, alpha=0.05):
+    """Descriptive statistics for numeric columns (n, mean, sd, median, IQR, CI95, missing)."""
+    _require("pandas"); _require("numpy"); _require("scipy")
+    if columns is None:
+        columns = [c for c in df.columns if _pd.api.types.is_numeric_dtype(df[c])]
+    columns = list(columns)
+    out = {}
+    for c in columns:
+        if c not in df.columns:
+            raise ValueError(f"column {c!r} not found; available: {list(df.columns)}")
+        x = _pd.to_numeric(df[c], errors="coerce")
+        n_missing = int(x.isna().sum())
+        x = x.dropna().to_numpy(dtype=float)
+        n = len(x)
+        if n == 0:
+            out[str(c)] = {"n": 0, "n_missing": n_missing, "mean": None, "sd": None,
+                           "median": None, "q1": None, "q3": None, "min": None,
+                           "max": None, "ci95_low": None, "ci95_high": None}
+            continue
+        mean = float(_np.mean(x))
+        sd = float(_np.std(x, ddof=1)) if n > 1 else None
+        lo = hi = None
+        if n > 1 and sd is not None:
+            tcrit = float(_stats.t.ppf(1 - alpha / 2, df=n - 1))
+            se = sd / _np.sqrt(n)
+            lo, hi = mean - tcrit * se, mean + tcrit * se
+        out[str(c)] = {
+            "n": n, "n_missing": n_missing, "mean": mean, "sd": sd,
+            "median": float(_np.median(x)),
+            "q1": float(_np.percentile(x, 25)), "q3": float(_np.percentile(x, 75)),
+            "min": float(_np.min(x)), "max": float(_np.max(x)),
+            "ci95_low": lo, "ci95_high": hi,
+        }
+    return {"n_rows": int(len(df)), "columns": out}
+
+
 def compare_groups(df, group, value, alpha=0.05, correction="bonferroni"):
     """Compare a numeric value across groups with assumption checks.
 
@@ -1135,6 +1236,8 @@ def ols(df, y, features):
         and diagnostics["breusch_pagan_p"] < 0.05)
     return {"y": y, "features": features, "n": n, "r_squared": r2,
             "adjusted_r_squared": adj_r2, "residual_se": float(_np.sqrt(sigma2)),
+            "rmse": float(_np.sqrt(_np.mean(resid ** 2))),
+            "mae": float(_np.mean(_np.abs(resid))),
             "rank": rank, "rank_deficient": bool(rank_deficient),
             "coefficients": coefs, "diagnostics": diagnostics}
 
@@ -1595,12 +1698,12 @@ def kmeans(df, features, n_clusters=3, n_init=10, max_iter=300,
 
 
 def elbow_curve(df, features, k_range=range(2, 9), random_state=42,
-                standardize_features=True, compute_silhouette=True):
+                standardize_features=True, compute_silhouette=True, n_init=10):
     """KMeans inertia (and optionally silhouette) for each k in k_range."""
     out = []
     for k in list(k_range):
         res = kmeans(df, features, n_clusters=k, random_state=random_state,
-                     standardize_features=standardize_features)
+                     standardize_features=standardize_features, n_init=n_init)
         item = {"k": int(k), "inertia": res["inertia"], "silhouette": res["silhouette"]}
         out.append(item)
     return out
@@ -2128,6 +2231,107 @@ def check_result_coverage(result, case, allow_empty=False):
             "note": note}
 
 
+def flatten_results(obj, prefix=""):
+    """Flatten nested dict/list results into {dotted.path: scalar_value}."""
+    out = {}
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            path = f"{prefix}.{k}" if prefix else str(k)
+            if isinstance(v, (dict, list, tuple)):
+                out.update(flatten_results(v, path))
+            else:
+                out[path] = v
+    elif isinstance(obj, (list, tuple)):
+        for i, v in enumerate(obj):
+            path = f"{prefix}[{i}]"
+            if isinstance(v, (dict, list, tuple)):
+                out.update(flatten_results(v, path))
+            else:
+                out[path] = v
+    else:
+        out[prefix] = obj
+    return out
+
+
+def resolve_contract_fields(case, result):
+    """Try to fill output_contract fields from values already present in result.
+
+    Searches scalar leaf values in result["main_results"] plus top-level extra
+    fields by exact key name (case-insensitive) or normalized name (ignoring
+    underscores/case). A value is auto-filled only when the match is unique
+    (or all matching candidates have the same value); ambiguous matches are
+    reported with their candidate paths for manual selection. Never invents
+    values.
+
+    Returns {"values": {...}, "matched": {field: {...}}, "ambiguous": {...},
+             "missing": [...], "required": [...]}.
+    """
+    required = output_contract_fields(case)
+    fixed = {"case_id", "status", "main_results", "evidence", "quality_checks",
+             "uncertainty", "changes", "notes", "provenance"}
+    flat = {}
+    if isinstance(result, dict):
+        if isinstance(result.get("main_results"), (dict, list)):
+            flat.update(flatten_results(result["main_results"], "main_results"))
+        for k, v in result.items():
+            if k not in fixed and not isinstance(v, (dict, list)):
+                flat[str(k)] = v
+
+    def norm(s):
+        return re.sub(r"[^a-z0-9]", "", str(s).lower())
+
+    by_leaf, by_norm = {}, {}
+    for path, val in flat.items():
+        if isinstance(val, (dict, list)):
+            continue
+        leaf = re.split(r"\.|\[", path)[-1].rstrip("]")
+        by_leaf.setdefault(leaf.lower(), []).append((path, val))
+        by_norm.setdefault(norm(leaf), []).append((path, val))
+
+    # safe synonyms: only where both names unambiguously denote the same metric
+    aliases = {
+        "r2": "r_squared", "rsq": "r_squared", "rsquared": "r_squared",
+        "adjr2": "adjusted_r_squared", "adjustedr2": "adjusted_r_squared",
+        "adjrsquared": "adjusted_r_squared",
+        "pvalue": "p_value", "pval": "p_value",
+        "effect": "effect_size", "effectsize": "effect_size",
+        "macrof1": "macro_f1", "weightedf1": "weighted_f1",
+        "silhouettescore": "silhouette",
+        "nclusters": "n_clusters", "bestk": "n_clusters",
+    }
+    values, matched, ambiguous, missing = {}, {}, {}, []
+    for f in required:
+        if f in result and result.get(f) is not None and not isinstance(result.get(f), (dict, list)):
+            values[f] = result[f]
+            matched[f] = {"path": f, "value": result[f], "method": "top_level"}
+            continue
+        cands = by_leaf.get(str(f).lower(), []) or by_norm.get(norm(f), [])
+        if not cands and norm(f) in aliases:
+            cands = by_norm.get(norm(aliases[norm(f)]), [])
+        if cands:
+            # prefer explicit auto_summary.* suggestions when present
+            preferred = [(p, v) for p, v in cands if ".auto_summary." in p or p.startswith("main_results.auto_summary.")]
+            if preferred:
+                cands = preferred
+        if len(cands) == 1:
+            values[f] = cands[0][1]
+            matched[f] = {"path": cands[0][0], "value": cands[0][1], "method": "unique_match"}
+        elif len(cands) > 1:
+            uniq = {json.dumps(_to_jsonable(v), sort_keys=True, ensure_ascii=False) for _, v in cands}
+            if len(uniq) == 1:
+                values[f] = cands[0][1]
+                matched[f] = {"paths": [p for p, _ in cands], "value": cands[0][1],
+                              "method": "identical_matches"}
+            else:
+                ambiguous[f] = {"candidates": [{"path": p, "value": _to_jsonable(v)}
+                                               for p, v in cands[:6]]}
+                missing.append(f)
+        else:
+            missing.append(f)
+    return {"values": values, "matched": matched, "ambiguous": ambiguous,
+            "missing": missing, "required": required}
+
+
 def write_run_log(path, commands, extra=None):
     """Write an execution log with commands, versions, and extra facts.
 
@@ -2362,6 +2566,36 @@ def selftest(verbose=True):
         pqq = plot_qq(g, "v", os.path.join(td, "qq.png"))
         checks["extra_plots"] = all(
             os.path.exists(f) for f in (rd, pcm, pqq, rd.replace(".png", "_data.csv")))
+        # 24) sqlite_query read-only access + write rejection
+        q, qm = sqlite_query(dbp, "SELECT * FROM t ORDER BY a")
+        write_blocked = False
+        try:
+            sqlite_query(dbp, "DELETE FROM t")
+        except ValueError:
+            write_blocked = True
+        checks["sqlite_query"] = (
+            len(q) == 2 and qm["n_rows"] == 2 and qm["columns"] == ["a", "b"])
+        checks["sqlite_query_readonly_guard"] = write_blocked
+        # 25) describe_numeric
+        dn = describe_numeric(g, ["v"])
+        checks["describe_numeric"] = (
+            dn["columns"]["v"]["n"] == len(g) and dn["columns"]["v"]["ci95_low"] is not None)
+        # 26) flatten_results + resolve_contract_fields (unique vs ambiguous/missing)
+        fresh = {"case_id": "c", "status": "partial", "main_results": {
+            "auto_summary": {"accuracy": 0.9, "r_squared": 0.5},
+            "tables": {"t": {"p_value": 0.01, "effect_size": 0.4}}},
+            "evidence": {}, "quality_checks": {}, "uncertainty": {}, "changes": [], "notes": {}}
+        rr = resolve_contract_fields(
+            {"output_contract": {"accuracy": "x", "r_squared": "x", "missing_field": "x"}}, fresh)
+        checks["resolve_contract_fields"] = (
+            rr["values"].get("accuracy") == 0.9 and rr["values"].get("r_squared") == 0.5
+            and rr["missing"] == ["missing_field"])
+        # 27) JSON table read
+        jp = os.path.join(td, "t.json")
+        with open(jp, "w", encoding="utf-8") as f:
+            json.dump([{"a": 1, "b": "x"}, {"a": 2, "b": "y"}], f)
+        jd, jm = read_table(jp)
+        checks["read_json_table"] = (jd.shape == (2, 2) and jm["format"] == "json")
     finally:
         shutil.rmtree(td, ignore_errors=True)
     ok = all(checks.values())
