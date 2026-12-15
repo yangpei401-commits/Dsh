@@ -96,7 +96,7 @@ def main(outdir=None):
                   evidence=evidence, uncertainty=uncertainty,
                   changes=led.log, notes=notes,
                   provenance={"input_sha256": evidence["input_sha256"],
-                              "datasteps_version": "1.2",
+                              "datasteps_version": "1.3",
                               "n_raw_rows": n_raw, "n_used_rows": n_used,
                               "run_command": "python examples/run_example.py"})
     first = ds.write_result_json(os.path.join(outdir, "result.json"),
