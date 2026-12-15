@@ -3,27 +3,32 @@ name: scientific-data-analysis
 description: "科研数据多步骤分析 Skill：读取 CSV/TSV/Excel/SQLite，盘点字段与数据字典，按账本清洗缺失/重复/异常，校验统计前提（正态、方差齐、多重比较），完成分组比较、配对检验、相关、回归诊断、分类与聚类，生成带底层数据 CSV 的图、可回算报告与含 output_contract 的 result.json。适用于实验表格、组间差异、回归建模、分类聚类、数据库查询与组会报告；触发词 scientific data analysis, data cleaning, statistical analysis, regression, classification, clustering, reproducible report。"
 ---
 
-# 科研多步骤数据分析 Skill（v1.2）
+# 科研多步骤数据分析 Skill（v1.3）
 
 把「原始表 → 可交回的报告」拆成可审计的阶段，所有易错步骤由 `scripts/datasteps.py` 的确定性原语完成；不靠 Agent 手写 t 检验、清洗账本或 JSON 序列化。所有路径相对本 Skill 目录（安装后为 `/skills/weekly-skill`），运行产物写到 `/app/work` 与 `/app/output`。
 
-## 快速开始（10 行）
+## 快速开始
 
 ```bash
-# 0) 环境自检（28 项，应全 PASS）
+# 0) 环境自检（33 项，应全 PASS）
 python /skills/weekly-skill/scripts/datasteps.py --selftest
 
 # 1) 盘点 /input：文件哈希、case.json/task.md、output_contract、各表 inventory
 python /skills/weekly-skill/scripts/run_case.py --input /input --output /app/output --work /app/work
 #    → /app/work/00_inventory.md（读它开始分析）、00_inventory.json、result_skeleton.json（占位，勿提交）
 
-# 2) 在 /app/work/analysis.py 中 import datasteps as ds（sys.path.insert(0, "/skills/weekly-skill/scripts")）：
+# 2) 一键探索性分析（推荐先跑；自动落盘 partial 交付，省请求/省 token）
+python /skills/weekly-skill/scripts/auto_analyze.py --input /input --output /app/output --work /app/work
+#    → result.json（partial：描述统计/分组比较/相关/OLS 诊断/分类 CV/聚类 + 唯一匹配的契约字段）
+#      report.md、figures/*.png + *_data.csv、run.log；work/auto_analysis.json
+#    自动结果明确标注为探索性；随后按 task.md 核对目标变量、清洗规则与契约字段，写出最终 result.json
+
+# 3) 需要精确控制时，在 /app/work/analysis.py 中 import datasteps as ds
+#    （sys.path.insert(0, "/skills/weekly-skill/scripts")）：
 #    df, meta = ds.read_table("/input/data.csv")      # 单表返回 DataFrame；多表/多 sheet 返回 dict，用 ds.first_table(data)
 #    led = ds.CleanLedger(df); ...; clean = led.df        # 每步清洗都记账
 #    res = ds.compare_groups(clean, "group", "value")      # 自动 Shapiro/Levene 选检验 + 效应量 + 事后
-
-# 3) 图（自动写出底层数据 <stem>_data.csv） + result.json（含 output_contract 全字段） + report.md
-python /app/work/analysis.py
+#    python /app/work/analysis.py
 
 # 4) 收尾自检：契约覆盖 complete=True、run.log 有命令/输出/版本、报告数字来自 res
 ```
@@ -48,14 +53,15 @@ python /app/work/analysis.py
 ## 七阶段流程（每阶段有门禁）
 
 ### Phase 0 — 盘点输入与契约（Gate：清单齐）
-- 运行 `run_case.py`，阅读 `/app/work/00_inventory.md`：文件 SHA256、表/工作表、列类型、缺失、唯一值、重复行、疑似数值文本列、哨兵值。
+- 运行 `run_case.py` 或 `auto_analyze.py`，阅读 `/app/work/00_inventory.md`：文件 SHA256、表/工作表、列类型、缺失、唯一值、重复行、疑似数值文本列、哨兵值。
 - `case = ds.load_case("/input/case.json")`：`case["required_fields"]`、`case["contract_source"]`（`case_json|task_md|none`）；解析不到时人工从 `task.md` 抄字段并写入 `notes`。
 - `ds.discover_inputs("/input")` 可单独列文件；`ds.check_schema(df, 数据字典)` 核对缺列/多列/类型；`ds.sqlite_schema(db)` 核对主键/NotNull。
+- `auto_analyze.py` 会对每个表自动生成描述统计、分组比较、相关、OLS 诊断、分类 CV、聚类与图表，并只在契约字段能唯一匹配时回填（`resolve_contract_fields`）；输出为 `status="partial"` 的探索性结果，必须按任务核对后更新。
 
 ### Phase 1 — 导入与字段对齐（Gate：字段语义明确）
-- `df, meta = ds.read_table(path)`：支持 CSV/TSV/Excel/SQLite；单表返回 DataFrame，多表返回 dict；meta 含 `encoding/delimiter/table/sheet/shape/warnings`；畸形 CSV 会重试跳过坏行或给出可读错误。
+- `df, meta = ds.read_table(path)`：支持 CSV/TSV/Excel/SQLite/JSON/JSONL（含 `.data`/`.dat`/`.tab`）；单表返回 DataFrame，多表返回 dict；meta 含 `encoding/delimiter/table/sheet/shape/warnings`；畸形 CSV 会重试跳过坏行或给出可读错误。
 - `ds.first_table(data)` 从多表结果取第一张非空表；`ds.inventory(df)` 输出每列 dtype/kind/缺失/唯一/示例、缺失列汇总、重复行数；`ds.detect_sentinels(df)` 报告 -999/-99/999/0 等哨兵值。
-- 字段改名用 `led.rename_columns({...})`；跨表用 `ds.merge_with_report(left, right, on=..., how=...)` 并检查 `report` 的重复键/未匹配键。
+- SQLite 查询用 `df_q, meta_q = ds.sqlite_query(db, "SELECT ... ")`（只允许 SELECT/WITH/PRAGMA/EXPLAIN，meta 记录 SQL 与行数）；跨表用 `ds.merge_with_report(left, right, on=..., how=...)` 并检查 `report` 的重复键/未匹配键；字段改名用 `led.rename_columns({...})`。
 
 ### Phase 2 — 清洗账本（Gate：无静默丢数据）
 ```python
@@ -103,7 +109,7 @@ result = ds.write_result_json(
         "scripts": [...], "figures": [...], "plot_data_csv": [...], "log": "run.log"},
     quality_checks={"rows_before": ..., "rows_after": ..., ...},
     uncertainty={"items": [...]}, changes=led.log, notes={"items": [...]},
-    provenance={"input_sha256": {...}, "datasteps_version": "1.2", "run_command": "..."},
+    provenance={"input_sha256": {...}, "datasteps_version": "1.3", "run_command": "..."},
     **contract_fields)
 cov = ds.check_result_coverage(result, case)     # complete 必须为 True
 ds.render_report("/skills/weekly-skill/templates/report.md", context, "/app/output/report.md")
@@ -111,6 +117,7 @@ ds.append_run_log("/app/output/run.log", "python /app/work/analysis.py", returnc
 ```
 - `result_schema.json` 给出字段样例；报告模板含摘要、数据字典、清洗账本、方法前提表、图表、质量检查、契约覆盖、异常/不确定性、局限性、结论与版本。
 - `output_contract` 支持 dict、list、`{fields:...}/{required_fields:...}/{schema:{properties:...}}` 包装以及 `task.md` 文本（JSON 块或 bullet 列表）。字段找不到时 `contract_defined=False`，必须人工核对并在 `notes` 说明。
+- `ds.resolve_contract_fields(case, result)` 可从已有结果按唯一键名/安全同义词（如 r2→r_squared、pval→p_value）尝试回填；多候选或缺失的字段列入 `ambiguous`/`missing`，**绝不编造数值**，需人工从 `main_results` 选择或重算。
 
 ### Phase 6 — 封装与自检（Gate：可复算）
 - `python /skills/weekly-skill/scripts/datasteps.py --selftest` 全 PASS；`verify` 报告、`result.json`、图、CSV、`run.log` 均存在。
@@ -134,9 +141,9 @@ ds.append_run_log("/app/output/run.log", "python /app/work/analysis.py", returnc
 
 ## 自检、依赖与预算
 
-- 自检：`python scripts/datasteps.py --selftest`（28 项：读取/账本/相关 CI/OLS 诊断/配对/列联表/合并/schema/分类/聚类/SQLite/契约解析/日志/绘图/相对路径等）。
+- 自检：`python scripts/datasteps.py --selftest`（33 项：读取/账本/相关 CI/OLS 诊断/配对/列联表/合并/schema/分类/聚类/SQLite 读取与只读查询/契约解析/日志/绘图/相对路径等）。
 - 依赖：`requirements.txt`（numpy、pandas、scipy、matplotlib；Excel 另需 `xlrd`/`openpyxl`）。`dependency_versions()` 写入 `run.log`。
-- 预算：运行预算 64 次模型请求 / 900 秒 / 16384 token 响应；先用 `run_case.py` 把盘点压缩成一份小 JSON/Markdown，再用原语完成分析，避免重复读大文件或手写统计代码。
+- 预算：运行预算 64 次模型请求 / 900 秒 / 16384 token 响应；先跑 `auto_analyze.py` 一步落盘探索性交付（典型 1–5 秒），再针对任务修订，减少反复读大文件与手写统计代码。
 
 ## 参考资源
 
@@ -144,6 +151,7 @@ ds.append_run_log("/app/output/run.log", "python /app/work/analysis.py", returnc
 |---|---|
 | `scripts/datasteps.py` | 全部确定性原语 + `--selftest` |
 | `scripts/run_case.py` | Phase 0/1 盘点、契约提取、inventory、run.log 头 |
+| `scripts/auto_analyze.py` | 一键探索性分析：描述/分组/相关/OLS 诊断/分类 CV/聚类/图 + partial result.json + report.md + 契约唯一匹配回填 |
 | `examples/run_example.py` + `examples/example_case/` | 合成案例的完整输入→result.json→report.md 示例 |
 | `examples/minimal_example.py` | 最小 DataFrame 流程示例 |
 | `examples/benchmark_demo.py` | 本地合成数据对比 naive pandas 与 Skill（非官方基线） |
@@ -155,4 +163,4 @@ ds.append_run_log("/app/output/run.log", "python /app/work/analysis.py", returnc
 
 ## 版本
 
-v1.2（2026-12）：新增分类/聚类/回归诊断/配对/列联表/相关 CI/多表合并/契约文本解析/图表数据 CSV/`run_case.py`/完整示例与基准；修复相对路径绘图、单表返回、原始索引保持、编码顺序等。历史记录见 `CHANGELOG.md`。
+v1.3（2026-12）：新增一键探索性流水线 `auto_analyze.py`（多表、`.data/.dat/.json` 输入、空 sheet 跳过、数值类别码分类目标排除泄漏）、`sqlite_query`（只读 SQL 查询）、`describe_numeric`、`resolve_contract_fields`（安全同义词与唯一匹配）、OLS 增加 RMSE/MAE、自检扩至 33 项。历史记录见 `CHANGELOG.md`。
