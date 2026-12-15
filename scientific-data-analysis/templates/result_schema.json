@@ -41,7 +41,7 @@
   "provenance": {
     "_comment": "可选但推荐：输入文件哈希、行号范围、datasteps 版本、运行命令",
     "input_sha256": {},
-    "datasteps_version": "1.2",
+    "datasteps_version": "1.3",
     "run_command": ""
   },
   "_output_contract": "除以上固定字段外，result.json 必须逐字段回填 task.md / case.json 中 output_contract 声明的全部字段（见 case 输入）。"
