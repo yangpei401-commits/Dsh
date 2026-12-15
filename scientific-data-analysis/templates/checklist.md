@@ -3,13 +3,14 @@
 把本清单复制到 `/app/work/checklist.md`，逐条打勾并写明证据位置。任何一项未通过，停下修正再进入下一阶段。
 
 ## 环境
-- [ ] `python scripts/datasteps.py --selftest` 全部 PASS（28 项）
+- [ ] `python scripts/datasteps.py --selftest` 全部 PASS（33 项）
 - [ ] `python -c "import numpy,pandas,scipy,matplotlib"` 无 ImportError
 - [ ] 已记录依赖版本（`write_run_log` / `dependency_versions()`）
 
 ## Gate 0 — 任务与盘点
-- [ ] 已读 `/input/task.md` 与 `/input/case.json`（或运行 `run_case.py` 生成 `00_inventory.md`）
+- [ ] 已读 `/input/task.md` 与 `/input/case.json`（或运行 `run_case.py` / `auto_analyze.py` 生成 `00_inventory.md`）
 - [ ] 已列出 output_contract 全部字段（`load_case` / `output_contract_fields`；解析不到时人工从 task.md 提取）
+- [ ] 已尝试 `auto_analyze.py` 的先期探索性交付，并核对其中 `status=partial` 与探索性假设（目标变量、未校正比较、未清洗）
 - [ ] 已盘点输入文件：路径、格式、编码、表/工作表、SHA256（`discover_inputs`）
 - [ ] 字段字典已写（原始名→规范名→类型→单位→来源）
 - [ ] 数据与标签/字典不符之处已记录
