@@ -1,100 +1,130 @@
-# scientific-data-analysis — 多步骤科研数据分析 Skill
+# scientific-data-analysis — 多步骤科研数据分析 Skill（v1.2）
 
-一个可被 Agent 调用的 Skill，把科研数据"导入 → 字段对齐 → 清洗 → 统计 → 可视化 → 报告"编排成**可检查、可复现**的流水线，强制每一步记录输入、规则、结果与失败状态，使汇总数字可回溯到代码与数据行。
+把科研数据“导入 → 字段对齐 → 清洗 → 统计/建模 → 可视化 → 报告”编排成**可检查、可复算**的流水线。所有易错步骤由确定性原语完成，清洗有账本、统计先校验前提、图表带底层数据 CSV、`result.json` 回填 `output_contract` 全字段并保留输入 SHA256 与行级证据。
 
-## 1. 用途与适用条件
+## 1. 用途与边界
 
-**适用**：科研人员交给 Agent 一批原始表（CSV/TSV/Excel/SQLite）加一句需求（缺失值/重复怎么处理、组间有没有差异、画什么图、写一份能进组会的说明）。
+**适用**：科研表格（CSV/TSV/Excel/SQLite）的字段核对、缺失/重复/异常清洗、组间与配对比较、相关、回归诊断、分类、聚类、图表与可复算报告。
 
-**不适用**：没有明确输入数据或完成标准的口头讨论；需要领域专属模型的场景（本 Skill 只做通用统计与可视化，不内置领域模型）；数据本身涉密且不允许落盘复算的场景。
+**不适用**：原始影像/信号处理、深度学习训练、复杂抽样权重、混合效应/纵向模型（超出本 Skill 原语范围，须在 `uncertainty` 说明）。
 
-## 2. 文件与路径
+## 2. 文件清单
 
 | 文件 | 用途 |
 |---|---|
-| `SKILL.md` | Skill 本体：触发条件、硬性规则、七阶段流水线、检查点 |
-| `scripts/datasteps.py` | 确定性原语：读表、SQLite schema、盘点、清洗账本、组比较、相关、OLS、绘图、报告/result.json 写入、output_contract 校验、`--selftest` |
-| `references/methods.md` | 统计方法选型与前提校验 |
-| `references/charts.md` | 图表选型规则 |
-| `references/failures.md` | 异常/失败处理清单 |
-| `templates/report.md` | 报告模板（占位符 `{{变量}}` 由代码回填，缺值会报错） |
-| `templates/result_schema.json` | result.json 结构与字段说明 |
-| `templates/checklist.md` | Gate 0–6 质量门检查表 |
-| `examples/minimal_example.py` | 最小调用示例（合成数据，示意输出） |
-| `requirements.txt` | 依赖清单 |
+| `SKILL.md` | Skill 本体：快速开始、硬规则、七阶段流程与质量门、异常处理、API 速查 |
+| `scripts/datasteps.py` | 确定性原语 + `--selftest`（28 项） |
+| `scripts/run_case.py` | Phase 0/1 启动器：文件哈希、case/task 读取、契约提取、表盘点、`00_inventory.md/json`、`run.log` 头 |
+| `references/methods.md` | 方法选型、前提检验、效应量/CI、分类/聚类评估、回归诊断 |
+| `references/charts.md` | 图表选型、误差口径、底层数据导出 |
+| `references/failures.md` | 异常与失败处理、自救顺序 |
+| `templates/report.md` | 报告模板（10 节，占位符缺失会报错） |
+| `templates/result_schema.json` | `result.json` 字段样例（含 `provenance`、契约覆盖） |
+| `templates/checklist.md` | Gate 0–6 检查表（含分类/聚类/诊断/图数据 CSV） |
+| `examples/example_case/` | 合成示例案例（`case.json`、`task.md`、`data.csv`，含哨兵/重复/异常） |
+| `examples/run_example.py` | 完整端到端示例：bootstrap → 账本清洗 → 检验 → 图 → `result.json` → `report.md` |
+| `examples/minimal_example.py` | 最小 DataFrame 流程示例（合成数据） |
+| `examples/benchmark_demo.py` | 本地合成数据对比 naive pandas 与 Skill（**非官方基线**，可复跑） |
+| `examples/benchmark_result.json` | 上述本地基准的一次运行结果（示意） |
+| `requirements.txt`、`LICENSE`、`CHANGELOG.md`、`GITHUB_URL.txt` | 依赖、许可、版本记录、公开链接 |
 
 ## 3. 环境依赖与版本
 
 - Python 3.10+，标准库 `sqlite3`。
-- 科学栈：`numpy`、`pandas`、`scipy`、`matplotlib`（评测环境已预装 "scientific-python"）。
-- 可选：读取 `.xls` 需 `xlrd>=2.0.1`；读取 `.xlsx` 需 `openpyxl`。缺失时 `datasteps.py` 会给出明确报错并建议转 CSV。
-- 本地验证所用版本：numpy 2.5.3 / pandas 3.0.6 / scipy 1.15.1 / matplotlib 3.11.2。
+- 科学栈：`numpy`、`pandas`、`scipy`、`matplotlib`（评测环境 scientific-python 已预装）。
+- 可选：`.xls` 需 `xlrd>=2.0.1`；`.xlsx` 需 `openpyxl`（缺失时给出明确报错并建议转 CSV）。
+- 本地验证版本：Python 3.12.14 / numpy 2.5.3 / pandas 3.0.6 / scipy 1.15.1 / matplotlib 3.11.2。
 
 ## 4. 调用方式（Agent 视角）
 
-Skill 装到 `/skills/weekly-skill` 后，Agent 按 `SKILL.md` 执行。启动先跑自检：
-
 ```bash
-python scripts/datasteps.py --selftest
+# 0) 自检（28 项，应全部 PASS）
+python /skills/weekly-skill/scripts/datasteps.py --selftest
+
+# 1) 盘点输入并生成 inventory/契约清单
+python /skills/weekly-skill/scripts/run_case.py --input /input --output /app/output --work /app/work
+
+# 2) 完整示例（合成数据，输出到 /tmp/example_output）
+python /skills/weekly-skill/examples/run_example.py /tmp/example_output
+
+# 3) 本地基准（合成数据，明确非官方对照）
+python /skills/weekly-skill/examples/benchmark_demo.py /tmp/benchmark_output
 ```
 
-核心原语用法（路径按实际安装位置调整）：
+Python 原语（路径按实际安装位置调整）：
 
 ```python
 import sys; sys.path.insert(0, "/skills/weekly-skill/scripts")
 import datasteps as ds
 
-ds.selftest()                                          # 11 项自检，应全部 PASS
-case = ds.load_case("/input/case.json")                # case_id + output_contract 字段清单
-df, meta = ds.read_table("/input/data.csv")            # 自动检测编码/分隔符/表头
-inv = ds.inventory(df)                                  # 字段盘点：缺失/重复/疑似数值文本
+case = ds.load_case("/input/case.json")          # case_id, required_fields, contract_source
+df, meta = ds.read_table("/input/data.csv")      # 单表→DataFrame；多表/多 sheet→dict（first_table 取首表）
+inv = ds.inventory(df)                           # 缺失/重复/疑似数值文本/缺失列
+inv_sql = ds.sqlite_schema("/input/db.sqlite")   # 表/列类型/非空/主键
+print(ds.detect_sentinels(df))                   # -999/-99/999/0 哨兵计数
 
-led = ds.CleanLedger(df.copy())                         # 清洗账本：每步记录规则、行数与被删索引
-led.coerce_numeric(["value"], reason="数值化")
-led.drop_duplicates(subset=["id"], keep="first", reason="按主键去重")
-led.dropna(subset=["value"], reason="剔除缺失结果")
+led = ds.CleanLedger(df.copy())                  # 每步记录规则、行数、被删索引（保留原始索引）
+led.replace_values("y", {-999: float("nan")}, reason="sentinel -999")
+led.drop_duplicates(subset=["id"], keep="first", reason="dedup")
+led.dropna(subset=["y"], reason="drop missing")
+led.flag_outliers("y", method="iqr", k=1.5)      # 仅标记；也可 winsorize / drop_outliers
 clean = led.df
 
-res = ds.compare_groups(clean, group="species", value="petal_length")  # 自动 Shapiro/Levene + 选方法 + 事后校正
-ds.plot_group_comparison(clean, "species", "petal_length", "/app/output/figures/p.png")
+res = ds.compare_groups(clean, "group", "y")     # Shapiro/Levene → t/Welch/MWU/ANOVA/KW + 效应量 + 事后
+paired = ds.compare_paired(clean, "before", "after")
+corr = ds.correlation(clean, ["x1", "x2"])        # r, p, 95% CI, 每对 n
+reg = ds.ols(clean, "y", ["x1", "x2"])            # 系数/CI/R²/adj R² + 诊断(DW, BP, VIF, 条件数)
+clf = ds.cross_validate_classifier(clean, "label", ["x1", "x2"], method="knn", folds=5)
+clu = ds.kmeans(clean, ["x1", "x2"], n_clusters=3)
+
+fig = ds.plot_group_comparison(clean, "group", "y", "/app/output/figures/y_by_group.png")  # 自动写 *_data.csv
 result = ds.write_result_json("/app/output/result.json", case_id=case["case_id"],
-                              status="success", main_results=res, evidence={},
-                              quality_checks={}, uncertainty={},
-                              changes=led.summary(), notes={})
-print(ds.check_result_coverage(result, case))          # 需 complete == True
+                              status="success", main_results={"compare": res},
+                              evidence={"files_used": ["data.csv"], "plot_data_csv": ["figures/y_by_group_data.csv"]},
+                              quality_checks={}, uncertainty={}, changes=led.log, notes={},
+                              provenance={"datasteps_version": "1.2"}, **contract_fields)
+print(ds.check_result_coverage(result, case))     # complete 必须为 True
 ```
 
-SQLite 输入：`data, meta = ds.read_table("/input/db.sqlite")` 返回 `{表名: DataFrame}`，`meta["schema"]` 含列类型/非空/主键；也可单独调用 `ds.sqlite_schema(path)`。
+## 5. 示例与本地自验结果（示意，非平台正式结果）
 
-## 5. 最小调用示例（示意输出，非正式案例结果）
+- **`examples/run_example.py`**（合成数据）：28 行原始数据 → 账本 4 步清洗 → 25 行入组；Student t p=2.1e-19；`output_contract` 6/6 字段覆盖（complete=True）；生成 `result.json`、`report.md`、图 + 底层 CSV、`00_inventory.md`。
+- **UCI 同源自验（`selftest` 28/28 + e2e 26/26）**：
+  - Iris（150 行）：k-NN 5 折 CV accuracy=0.960；逻辑回归留出 accuracy=1.000；KMeans k=3 silhouette=0.462；`compare_groups` 因 Levene p<0.001 选 Kruskal-Wallis（p=4.8e-29，ε²=0.875，组均值 1.464/4.260/5.552）。
+  - Wine（178 行）：k-NN CV accuracy=0.961；逻辑回归留出 1.000；KMeans silhouette=0.285；ANOVA p=3.3e-36、η²=0.607。
+  - Concrete（1030 行，`.xls` 多 sheet 自动识别）：OLS R²=0.6155、adjusted R²=0.6125；诊断 Durbin-Watson=1.281、Breusch-Pagan p<0.001、max VIF=7.49、条件数已报告。
+- **本地合成基准**（`examples/benchmark_demo.py`，非官方对照）：naive pandas 将哨兵 -999 当数值，B−A 差值误差 40.45；Skill 账本处理后误差 0.0086；契约字段 2→5，前提检查 0→2，证据项 1→5，且多出图表与底层 CSV。
 
-**输入**：`iris.data`（UCI Iris，150 行，4 个数值特征 + 1 个类别列，无表头）。
+> 本地自验使用 UCI Machine Learning Repository 的 Iris、Wine、Concrete Compressive Strength 公开数据集；正式三案例由平台提供，本提交不包含正式数据或预制答案。
 
-**调用**：`examples/minimal_example.py` 展示了合成数据的完整调用链；对 Iris 的核心调用为 `ds.compare_groups(clean, "species", "petal_length")` 与 `ds.correlation(clean, ["sepal_length","sepal_width","petal_length","petal_width"])`。
+## 6. 评分维度 → 产物对照
 
-**示意输出（示例，本地自验所得，非平台正式结果）**：
+| 维度 | 对应产物/机制 |
+|---|---|
+| 实际效果：任务完成度/正确性/完整性/可核验性 | 七阶段质量门；`run_case.py` 盘点与契约清单；`datasteps.py` 自动前提校验与检验/建模；图底层 CSV；`result.json` 契约覆盖 + `provenance`（SHA256/行数）+ `run.log` 捕获输出 |
+| 使用增益：质量/效率/可验证性 | `run_case.py` 一步盘点省去反复读文件；确定性原语替代手写统计；`examples/benchmark_demo.py` 提供可复跑的本地对照（官方对照由平台生成） |
+| 创新增益 | 账本式清洗 + 原始索引保持；契约文本/包装解析；前提驱动的自动检验选择；图-数同源 CSV；分类/聚类/回归诊断一体化原语 |
+| 可靠体验 | 相对路径/单表接口/原始索引修复；异常表与清晰报错；28 项自检；编码/坏行/缺引擎/空表/零方差处理 |
+| 生态贡献 | README/SKILL/CHANGELOG/LICENSE/requirements；完整示例案例与一键脚本；可复跑基准与检查表 |
+| GitHub 公开链接 | `GITHUB_URL.txt` 指向公开仓库目录，匿名可访问 |
 
-- 盘点：150 行 × 5 列，数值列 4 个、类别列 1 个，无缺失，重复行 0。
-- 组比较 `petal_length` 按 `species`：三组 Shapiro-Wilk p = 0.055 / 0.158 / 0.110（均 >0.05，不拒绝正态），但 Levene p < 0.001（方差不齐）→ 选 Kruskal-Wallis，H 对应 p = 4.8e-29，ε² = 0.875，事后两两比较校正后 p 均 < 0.001；组均值 1.464 / 4.260 / 5.552。
-- 相关 `petal_length` 与 `sepal_length`：Pearson r = 0.8718。
-- 图：`figures/petal_length_by_species.png`（箱线图 + 抖动点，标注每组 n）。
-- `result.json`：含 `case_id`、`status`、`main_results`、`evidence`、`quality_checks`、`uncertainty`、`changes`、`notes`。
+## 7. 完成标准与自查
 
-## 6. 完成标准与自查
+- `python scripts/datasteps.py --selftest` 全部 PASS（28 项）。
+- 对照 `templates/checklist.md` 逐项打勾；`check_result_coverage(...).complete == True`（契约解析不到时会被标 False，必须人工核对）。
+- 报告数字由 `render_report` 回填；`write_result_json` 输出严格 JSON（NaN/Inf→null）；图中标注 n 与误差口径，并保留 `*_data.csv`。
+- 抽查 1 个数字能从 `result.json` → 图底层 CSV → 账本步骤 → 原始行索引回溯。
 
-- 七阶段（Phase 0–6）每一阶段都通过质量门才进入下一阶段；`templates/checklist.md` 可逐条打勾。
-- `result.json` 回填 `output_contract` 全部字段 + `case_id`；`ds.check_result_coverage` 的 `complete` 必须为 `True`。
-- 报告数字由 `ds.render_report` 从计算结果回填（缺占位符会报错）；账本含 `removed_row_indices`，可回放。
-- `ds.write_result_json` 输出严格 JSON（numpy/pandas 值转原生类型，NaN/Inf→null）。
-- 缺失/异常/失败查询/无法解释的结果分别说明，`status` 诚实标注 `success/partial/failed`。
-- 自查：`python scripts/datasteps.py --selftest` + 对照 `templates/checklist.md` 逐项打勾，抽查数字回溯到计算步骤与数据行。
+## 8. 限制与失败处理
 
-## 7. 限制与失败处理
+见 `references/failures.md`。核心：识别→记录→尝试替代→诚实降级。已知限制：不含混合效应/纵向/生存分析/深度学习；不提供加权抽样；无 CJK 字体环境的中文图标签可能显示方框（会回退字体并提示）；Excel `.xls` 依赖 `xlrd`；Spearman 相关 CI 为基于 n 的近似。部分完成一律 `status="partial"` 并写明边界。
 
-见 `references/failures.md`。核心：遇到空表、列缺失、类型不符、除零、编码错误、数据库连接失败、权限不足时——识别→记录→尝试替代→诚实降级，不吞错、不编造数据。`datasteps.py` 对列缺失、非数值 OLS 特征、n 不足、共线（`rank_deficient` 标记）等情况给出明确报错或标记，不静默产出 NaN 结论。
+## 9. 维护信息
 
-## 8. 维护信息
+- 版本：**1.2**（2026-12-15）。变更见 `CHANGELOG.md`（新增分类/聚类/回归诊断/配对/列联表/相关 CI/合并/schema/哨兵/契约文本解析/图表数据 CSV/`run_case.py`/完整示例/基准/许可；修复相对路径绘图、单表返回、索引保持、编码顺序等）。
+- 来源：本提交目录；脚本仅依赖声明的标准库与科学栈，无个人文件或凭证依赖。
+- 复算：按 `run.log` 命令在相同依赖版本下重跑；示例数据与基准均为合成数据并已在文中标注。
 
-- 版本：1.1（本次提交，较 1.0 修复了数值强制转换/JSON 序列化/事后校正/图表样本量标注/账本索引记录等问题）。
-- 来源：本次提交目录；脚本仅依赖 `SKILL.md` 声明的标准库与科学栈，无个人文件依赖。
-- 复算：把 `run.log` 中的命令在相同依赖版本下重跑即可。
+## 10. 许可
+
+MIT License（见 `LICENSE`）。
