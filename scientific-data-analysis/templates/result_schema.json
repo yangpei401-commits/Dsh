@@ -5,16 +5,25 @@
     "_comment": "按任务要求回填：清洗后的表、统计结果、图表路径、代码/查询结果等"
   },
   "evidence": {
-    "_comment": "证据与来源定位：用了哪些文件、脚本、日志、数据行",
+    "_comment": "证据与来源定位：用了哪些文件、脚本、日志、数据行、图表底层数据 CSV",
     "files_used": [],
+    "input_sha256": {},
     "scripts": [],
+    "figures": [],
+    "plot_data_csv": [],
     "log": "run.log",
-    "row_references": "示例：结果 X 来自 script Y 第 N 步，数据行 [i..j]"
+    "row_references": "示例：结果 X 来自 script Y 第 N 步，清洗后行索引 [i..j]"
   },
   "quality_checks": {
-    "_comment": "行数变化、分布变化、假设检验、除零等检查结果",
+    "_comment": "行数变化、分布变化、假设检验、除零、输出契约覆盖等检查结果",
     "rows_before": 0,
     "rows_after": 0,
+    "output_contract": {
+      "coverage": 1.0,
+      "complete": true,
+      "missing": [],
+      "empty": []
+    },
     "checks": []
   },
   "uncertainty": {
@@ -22,12 +31,18 @@
     "items": []
   },
   "changes": {
-    "_comment": "变更记录：每一步做了什么、为什么",
+    "_comment": "变更记录：每一步做了什么、为什么（可来自 CleanLedger.log）",
     "items": []
   },
   "notes": {
     "_comment": "缺失、异常、失败查询、无法解释的结果、人工确认项",
     "items": []
+  },
+  "provenance": {
+    "_comment": "可选但推荐：输入文件哈希、行号范围、datasteps 版本、运行命令",
+    "input_sha256": {},
+    "datasteps_version": "1.2",
+    "run_command": ""
   },
   "_output_contract": "除以上固定字段外，result.json 必须逐字段回填 task.md / case.json 中 output_contract 声明的全部字段（见 case 输入）。"
 }
