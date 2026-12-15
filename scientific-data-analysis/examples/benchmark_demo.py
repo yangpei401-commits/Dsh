@@ -106,7 +106,7 @@ def skill_pipeline(csv_path, contract, outdir):
         quality_checks={"rows_before": len(df), "rows_after": len(clean)},
         uncertainty={"items": ["synthetic data; illustrative benchmark only"]},
         changes=led.log, notes={"items": ["non-official local benchmark"]},
-        provenance={"datasteps_version": "1.2"}, **fields)
+        provenance={"datasteps_version": "1.3"}, **fields)
     coverage = ds.check_result_coverage(result, {"output_contract": contract})
     checks = {
         "assumption_checks": int(ab_res.get("normality_p") is not None)
