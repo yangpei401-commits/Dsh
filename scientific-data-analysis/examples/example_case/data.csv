@@ -1,0 +1,29 @@
+sample_id,group,height_cm,leaf_count,note
+S01,control,12.1,5,ok
+S02,control,11.8,5,ok
+S03,control,12.5,6,ok
+S04,control,12.0,5,ok
+S05,control,12.3,6,ok
+S05,control,12.3,6,duplicate entry
+S06,control,11.9,5,ok
+S07,control,-999,4,sensor missing
+S08,control,12.2,5,ok
+S09,control,12.4,6,ok
+S10,control,12.1,5,ok
+S11,control,11.7,5,ok
+S12,control,12.6,6,ok
+S13,control,900.0,5,data-entry error
+S14,control,12.0,,leaf count missing
+T01,treatment,15.2,7,ok
+T02,treatment,15.0,7,ok
+T03,treatment,15.5,8,ok
+T04,treatment,14.9,7,ok
+T05,treatment,15.8,8,ok
+T06,treatment,15.3,7,ok
+T07,treatment,15.1,7,ok
+T08,treatment,15.6,8,ok
+T09,treatment,15.4,7,ok
+T10,treatment,15.0,7,ok
+T11,treatment,15.7,8,ok
+T12,treatment,15.2,7,ok
+T13,treatment,15.3,7,ok
