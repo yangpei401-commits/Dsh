@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.3 — 2026-12-16
+
+### Added
+- `scripts/auto_analyze.py`: one-command exploratory pipeline (Phase 0–5) producing honest `status="partial"` deliverables in 1–5 s: inventory, descriptive stats, group comparisons (assumption-checked), correlation + CI, exploratory OLS diagnostics, classification with CV, clustering (elbow + silhouette), figures with sidecar CSVs, partial `result.json`, auto `report.md`, `auto_analysis.json`, run.log entry.
+- `sqlite_query(path, sql, params=None)`: read-only SELECT/WITH/PRAGMA/EXPLAIN query helper returning `(DataFrame, meta)` with SQL text and row count; writes rejected.
+- `describe_numeric(df, columns=None)`: numeric descriptive stats with missing counts and 95% CI.
+- `resolve_contract_fields(case, result)`: tries to fill output_contract fields from existing results by unique key match or safe synonyms (`r2→r_squared`, `pval→p_value`, …); reports ambiguous/missing fields; never invents values.
+- `read_table` supports `.json`/`.jsonl` record tables; `run_case.py` supports `.data/.dat/.tab` and `.json` inputs; `auto_analyze.py` skips empty Excel sheets while inventory retains them.
+- OLS now reports `rmse` and `mae`; `auto_analyze.py` fills `auto_summary` only with unambiguous, clearly named primary values.
+- Numeric group codes (e.g. Wine class 1/2/3) are recognised as categorical targets in the exploratory pipeline; classification features exclude the target column and clustering excludes label-like codes.
+- Selftest expanded to 33 checks (added sqlite_query + read-only guard, describe_numeric, resolve_contract_fields, JSON table read).
+
+### Fixed
+- Exploratory pipeline no longer compares a numeric categorical code with itself, no longer includes the classification target among its features, and skips empty sheets.
+
 ## v1.2 — 2026-12-15
 
 ### Added (statistics & modeling)
