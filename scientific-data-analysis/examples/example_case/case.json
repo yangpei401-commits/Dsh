@@ -1,0 +1,12 @@
+{
+  "case_id": "example_plant_growth",
+  "task": "Synthetic demo case (not an official test case): compare plant height between control and treatment, clean duplicates/sentinel/outliers with a ledger, and write result.json with all output_contract fields.",
+  "output_contract": {
+    "n_used": "number of cleaned rows used in the test",
+    "mean_control": "mean height_cm in control group (after cleaning)",
+    "mean_treatment": "mean height_cm in treatment group (after cleaning)",
+    "difference": "mean_treatment - mean_control",
+    "p_value": "p-value of the group comparison",
+    "test_method": "statistical test actually used"
+  }
+}
