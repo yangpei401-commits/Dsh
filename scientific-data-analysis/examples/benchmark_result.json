@@ -1,0 +1,43 @@
+{
+  "disclaimer": "Illustrative LOCAL benchmark on synthetic data; not the platform's official baseline-Agent comparison. The platform generates the official comparison.",
+  "seed": 2026,
+  "reference_true_difference_B_minus_A": 2.1111,
+  "naive_pandas": {
+    "difference_B_minus_A": -38.3401,
+    "abs_error_vs_reference": 40.4512,
+    "p_value": 0.05704943803622709,
+    "wall_time_s": 0.004,
+    "cleaning_trace_steps": 0,
+    "assumption_checks": 0,
+    "evidence_items": 1,
+    "outputs": [
+      "naive_result.json"
+    ],
+    "contract_fields_present": 2
+  },
+  "skill_datasteps": {
+    "difference_B_minus_A": 2.1026,
+    "abs_error_vs_reference": 0.0086,
+    "p_value": 1.853902837354657e-51,
+    "test_method": "Student t-test (equal variance)",
+    "contract_coverage": 1.0,
+    "assumption_checks": 2,
+    "evidence_items": 5,
+    "outputs": [
+      "figures\\y_by_group.png",
+      "figures\\y_by_group_data.csv",
+      "result.json",
+      "run.log"
+    ],
+    "wall_time_s": 0.1055,
+    "cleaning_trace_steps": 5,
+    "contract_fields_present": 5
+  },
+  "environment": {
+    "python": "3.12.14",
+    "numpy": "2.5.3",
+    "pandas": "3.0.6",
+    "scipy": "1.15.1",
+    "matplotlib": "3.11.2"
+  }
+}
