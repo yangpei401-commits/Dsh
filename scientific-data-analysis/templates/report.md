@@ -5,7 +5,11 @@
 - 生成时间：`{{generated_at}}`
 - 数据来源：`{{data_source}}`
 
-## 1. 任务与数据字典
+## 1. 摘要
+
+{{summary}}
+
+## 2. 任务与数据字典
 
 {{task_summary}}
 
@@ -13,7 +17,10 @@
 |---|---|---|---|---|
 {{field_dictionary}}
 
-## 2. 清洗账本摘要
+- 输入文件指纹：{{input_fingerprints}}
+- 字段/契约核对结果：{{schema_check}}
+
+## 3. 清洗账本摘要
 
 | 步骤 | 规则 | 行数变化（前→后） | 受影响列 | 理由 |
 |---|---|---|---|---|
@@ -23,25 +30,40 @@
 
 {{cleaning_impact}}
 
-## 3. 统计方法、前提与结果
+## 4. 统计方法、前提与结果
+
+| 分析 | 方法 | 前提校验 | 结论 |
+|---|---|---|---|
+{{methods_table}}
 
 {{statistics}}
 
-## 4. 图表
+## 5. 图表
 
 {{figures}}
 
-## 5. 质量检查
+## 6. 质量检查与可复算性
 
 {{quality_checks}}
 
-## 6. 异常说明与不确定性
+- 输出契约覆盖：{{contract_coverage}}
+- 复算入口：`{{script}}`；日志：`run.log`；结构化结果：`result.json`
+
+## 7. 异常说明与不确定性
 
 {{anomalies}}
 
 {{uncertainty}}
 
-## 7. 口径与版本
+## 8. 局限性
+
+{{limitations}}
+
+## 9. 结论与建议
+
+{{conclusions}}
+
+## 10. 口径与版本
 
 - 分析脚本：`{{script}}`
 - 依赖版本：`{{dependencies}}`
