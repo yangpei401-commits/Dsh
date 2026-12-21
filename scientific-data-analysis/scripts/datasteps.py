@@ -37,7 +37,10 @@ import os
 import re
 import sqlite3
 import sys
+import urllib.parse
 from dataclasses import dataclass, field
+
+__version__ = "1.4.0"
 
 # --- dependency-safe imports -------------------------------------------------
 try:
@@ -240,29 +243,33 @@ def sqlite_schema(path: str) -> dict:
 def sqlite_query(path, sql, params=None):
     """Run a read-only SQL query against a SQLite database → (DataFrame, meta).
 
-    Only SELECT / WITH / PRAGMA / EXPLAIN statements are accepted; write
-    statements raise ValueError (use sqlite3 directly for schema changes).
-    meta records the SQL text, row count and column names for the audit trail.
+    Only SELECT / WITH / PRAGMA (read-only, no '=' assignment) / EXPLAIN
+    statements are accepted; writes raise ValueError (use sqlite3 directly for
+    schema changes). meta records the SQL text, row count and column names.
     """
     _require("pandas")
     if not os.path.exists(path):
         raise FileNotFoundError(f"database not found: {path}")
-    if not re.match(r"^\s*(select|with|pragma|explain)\b", str(sql), flags=re.I):
+    s = str(sql)
+    if not re.match(r"^\s*(select|with|pragma|explain)\b", s, flags=re.I):
         raise ValueError("sqlite_query only allows read-only SELECT/WITH/PRAGMA/EXPLAIN statements")
+    if re.match(r"^\s*pragma\b", s, flags=re.I) and "=" in s:
+        raise ValueError("sqlite_query rejects PRAGMA assignments (containing '='); use read-only PRAGMA only")
     con = None
     try:
         try:
-            uri_path = os.path.abspath(path).replace("\\", "/")
+            # URL-encode the absolute path so spaces, '?' and '#' are safe in the URI
+            uri_path = urllib.parse.quote(os.path.abspath(path).replace("\\", "/"), safe="/:")
             con = sqlite3.connect(f"file:{uri_path}?mode=ro", uri=True)
         except Exception:
             con = sqlite3.connect(path)
         df = _pd.read_sql_query(sql, con, params=params)
     except Exception as e:
-        raise RuntimeError(f"SQLite query failed for {path}: {e}; sql={str(sql)[:300]}") from e
+        raise RuntimeError(f"SQLite query failed for {path}: {e}; sql={s[:300]}") from e
     finally:
         if con is not None:
             con.close()
-    return df, {"sql": str(sql), "n_rows": int(len(df)), "columns": [str(c) for c in df.columns],
+    return df, {"sql": s, "n_rows": int(len(df)), "columns": [str(c) for c in df.columns],
                 "params": _to_jsonable(params) if params is not None else None}
 
 
@@ -341,36 +348,68 @@ def read_table(path: str, **read_kwargs):
             with open(path, "r", encoding="utf-8-sig", errors="replace") as f:
                 if ext == ".jsonl":
                     rows = [json.loads(ln) for ln in f if ln.strip()]
-                    df = _pd.DataFrame(rows)
+                    df = _pd.json_normalize(rows) if rows and isinstance(rows[0], dict) else _pd.DataFrame(rows)
                     return df, {"format": "jsonl", "shape": df.shape, "warnings": warnings_}
                 data = json.load(f)
         except Exception as e:
             raise RuntimeError(f"JSON parse failed for {path}: {e}") from e
-        if isinstance(data, list):
-            df = _pd.DataFrame(data)
-            return df, {"format": "json", "shape": df.shape, "warnings": warnings_}
-        if isinstance(data, dict):
-            try:
-                df = _pd.DataFrame(data)
-                if len(df) > 0:
-                    return df, {"format": "json", "shape": df.shape, "warnings": warnings_}
-            except Exception:
-                pass
+
+        def _records_df(rows):
+            return _pd.json_normalize(rows) if rows and isinstance(rows[0], dict) else _pd.DataFrame(rows)
+
+        def _collect(obj, prefix=""):
             tables = {}
-            for k, v in data.items():
-                if isinstance(v, list) and v and isinstance(v[0], dict):
-                    tables[str(k)] = _pd.DataFrame(v)
-                elif isinstance(v, dict) and v and all(isinstance(vv, list) for vv in v.values()):
-                    tables[str(k)] = _pd.DataFrame(v)
-            if tables:
-                meta = {"format": "json", "tables": list(tables.keys()),
-                        "shape": {k: d.shape for k, d in tables.items()}, "warnings": warnings_}
-                if len(tables) == 1:
-                    k = next(iter(tables))
-                    meta["table"] = k; meta["shape"] = tables[k].shape
-                    return tables[k], meta
-                return tables, meta
-        raise ValueError(f"Unsupported JSON table structure in {path}: expected list of records or dict of lists")
+            if isinstance(obj, list):
+                if obj:
+                    tables[prefix or "table"] = _records_df(obj)
+                return tables
+            if isinstance(obj, dict):
+                if obj and all(not isinstance(v, (dict, list)) for v in obj.values()):
+                    return {prefix or "table": _pd.DataFrame([obj])}
+                vals = list(obj.values())
+                if obj and all(isinstance(v, list) for v in vals) and not any(
+                        any(isinstance(x, dict) for x in v) for v in vals):
+                    try:
+                        return {prefix or "table": _pd.DataFrame(obj)}
+                    except Exception:
+                        pass
+                for k, v in obj.items():
+                    sub = _collect(v, f"{prefix}.{k}" if prefix else str(k))
+                    tables.update(sub)
+            return tables
+
+        tables = _collect(data)
+        if tables:
+            meta = {"format": "json", "tables": list(tables.keys()),
+                    "shape": {k: d.shape for k, d in tables.items()}, "warnings": warnings_}
+            if len(tables) == 1:
+                k = next(iter(tables))
+                meta["table"] = k
+                meta["shape"] = tables[k].shape
+                return tables[k], meta
+            return tables, meta
+        raise ValueError(
+            f"Unsupported JSON table structure in {path}: expected records/record lists/dict of lists")
+
+    if ext in (".parquet", ".feather", ".ods", ".sav", ".dta"):
+        hints = {".parquet": "pyarrow", ".feather": "pyarrow", ".ods": "odfpy",
+                 ".sav": "pyreadstat", ".dta": "pandas built-in"}
+        try:
+            if ext == ".parquet":
+                df = _pd.read_parquet(path, **read_kwargs)
+            elif ext == ".feather":
+                df = _pd.read_feather(path, **read_kwargs)
+            elif ext == ".ods":
+                df = _pd.read_excel(path, engine="odf", **read_kwargs)
+            elif ext == ".sav":
+                df = _pd.read_spss(path, **read_kwargs)
+            else:
+                df = _pd.read_stata(path, **read_kwargs)
+        except Exception as e:
+            raise RuntimeError(
+                f"Cannot read {ext} file: {e}. Install optional engine ({hints.get(ext, '?')}) "
+                "or convert the file to CSV and re-read.") from e
+        return df, {"format": ext, "shape": df.shape, "warnings": warnings_}
 
     # plain text
     encoding = detect_encoding(path)
@@ -508,41 +547,266 @@ def detect_sentinels(df, candidates=(-999, -99, 999, 0)):
     return out
 
 
-def check_schema(df, expected):
+def check_schema(df, expected, units=None, actual_units=None):
     """Compare a DataFrame against an expected schema / data dictionary.
 
-    expected: list of required column names, or dict {col: kind_or_dtype_or_dict}
-    where kind is 'numeric' | 'categorical' | 'datetime' | 'text'.
-    Returns dict with missing, extra, type_mismatches, ok.
+    expected: list of required column names, or dict {col: spec}; spec may be a
+    kind string ('numeric' | 'categorical' | 'datetime' | 'text' | 'bool') or a
+    dict with keys: kind/type, unit, min, max, allowed_values, unique,
+    allow_numeric (for categorical columns holding integer codes).
+    units: optional {col: expected unit}; actual_units: optional {col: actual unit}
+    to compare against expected units.
+    Returns missing, extra, type_mismatches, violations, unit_mismatches, ok.
     """
-    _require("pandas")
+    _require("pandas"); _require("numpy")
     cols = list(df.columns)
     if isinstance(expected, (list, tuple, set)):
         expected = {c: {} for c in expected}
     required = list(expected.keys())
     missing = [c for c in required if c not in cols]
     extra = [c for c in cols if c not in expected]
-    mismatches = []
+    mismatches, violations, unit_mismatches = [], [], []
     for c in required:
         if c not in cols:
             continue
         spec = expected[c]
         kind = spec if isinstance(spec, str) else (spec.get("kind") or spec.get("type"))
-        if not kind:
-            continue
-        s = df[c]
-        ok = True
-        k = str(kind).lower()
-        if k in ("numeric", "float", "int", "number"):
-            ok = bool(_pd.api.types.is_numeric_dtype(s))
-        elif k in ("categorical", "category", "text", "string", "object"):
-            ok = not bool(_pd.api.types.is_datetime64_any_dtype(s))
-        elif k in ("datetime", "date"):
-            ok = bool(_pd.api.types.is_datetime64_any_dtype(s))
-        if not ok:
-            mismatches.append({"column": c, "expected": kind, "actual": str(s.dtype)})
+        if kind:
+            s = df[c]
+            ok = True
+            k = str(kind).lower()
+            if k in ("numeric", "float", "int", "number"):
+                ok = bool(_pd.api.types.is_numeric_dtype(s))
+            elif k in ("categorical", "category", "text", "string", "object"):
+                if _pd.api.types.is_numeric_dtype(s) and not (isinstance(spec, dict) and spec.get("allow_numeric")):
+                    ok = False
+                else:
+                    ok = not bool(_pd.api.types.is_datetime64_any_dtype(s))
+            elif k in ("datetime", "date"):
+                ok = bool(_pd.api.types.is_datetime64_any_dtype(s))
+            elif k in ("bool", "boolean"):
+                ok = bool(_pd.api.types.is_bool_dtype(s))
+            if not ok:
+                mismatches.append({"column": c, "expected": kind, "actual": str(s.dtype)})
+        if isinstance(spec, dict):
+            s = df[c]
+            if spec.get("unique") and bool(s.dropna().duplicated().any()):
+                violations.append({"column": c, "rule": "unique", "detail": "duplicate non-missing values"})
+            if "allowed_values" in spec and spec["allowed_values"] is not None:
+                allowed = set(spec["allowed_values"])
+                bad = sorted({str(x) for x in s.dropna().unique() if x not in allowed})
+                if bad:
+                    violations.append({"column": c, "rule": "allowed_values",
+                                       "detail": f"unexpected values: {bad[:10]}"})
+            if "min" in spec or "max" in spec:
+                nums = _pd.to_numeric(s, errors="coerce").dropna()
+                if len(nums):
+                    if "min" in spec and float(nums.min()) < float(spec["min"]):
+                        violations.append({"column": c, "rule": "min", "detail": f"min={float(nums.min())} < {spec['min']}"})
+                    if "max" in spec and float(nums.max()) > float(spec["max"]):
+                        violations.append({"column": c, "rule": "max", "detail": f"max={float(nums.max())} > {spec['max']}"})
+        exp_unit = None
+        if isinstance(spec, dict):
+            exp_unit = spec.get("unit")
+        if exp_unit is None and isinstance(units, dict):
+            exp_unit = units.get(c)
+        if exp_unit is not None:
+            # unit metadata cannot be inferred from a bare DataFrame; compare only
+            # when the caller supplies actual_units alongside the expected dictionary
+            actual_unit = actual_units.get(c) if isinstance(actual_units, dict) else None
+            if actual_unit is not None and str(actual_unit).strip().lower() != str(exp_unit).strip().lower():
+                unit_mismatches.append({"column": c, "expected": str(exp_unit), "actual": str(actual_unit)})
     return {"missing": missing, "extra": extra, "type_mismatches": mismatches,
-            "ok": not missing and not mismatches}
+            "violations": violations, "unit_mismatches": unit_mismatches,
+            "unit_note": "DataFrame carries no unit metadata; pass actual units to compare values",
+            "ok": not missing and not mismatches and not violations and not unit_mismatches}
+
+
+def duplicate_report(df, subset=None):
+    """Audit duplicate records/keys: counts, conflicting columns, example groups."""
+    _require("pandas")
+    subset = list(subset) if subset else list(df.columns)
+    missing = [c for c in subset if c not in df.columns]
+    if missing:
+        raise ValueError(f"duplicate_report key column(s) not found: {missing}")
+    dup_mask = df.duplicated(subset=subset, keep=False)
+    n_extra = int(df.duplicated(subset=subset, keep="first").sum())
+    groups = df[dup_mask].groupby(subset, dropna=False, sort=False)
+    conflicts = {}
+    examples = []
+    for key, g in groups:
+        conf = [str(c) for c in df.columns if c not in subset and g[c].nunique(dropna=False) > 1]
+        for c in conf:
+            conflicts[c] = conflicts.get(c, 0) + 1
+        if len(examples) < 5:
+            examples.append({"key": [str(x) for x in (key if isinstance(key, tuple) else (key,))],
+                             "n_rows": int(len(g)), "conflicting_columns": conf})
+    return {"subset": [str(c) for c in subset], "n_duplicate_groups": int(groups.ngroups),
+            "n_rows_in_duplicate_groups": int(dup_mask.sum()),
+            "n_extra_rows_if_keep_first": n_extra,
+            "conflicting_columns": conflicts, "example_groups": examples}
+
+
+def missing_report(df, by=None):
+    """Missingness audit: per-column counts, complete rows, top patterns, optional by-group rates."""
+    _require("pandas"); _require("numpy")
+    n = len(df)
+    per_col = {str(c): {"n_missing": int(df[c].isna().sum()),
+                        "pct_missing": round(100.0 * float(df[c].isna().mean()), 2)}
+               for c in df.columns}
+    mask = df.isna()
+    rows_any = int(mask.any(axis=1).sum())
+    complete_rows = int((~mask.any(axis=1)).sum())
+    patterns = []
+    try:
+        pat = mask.apply(lambda r: tuple(c for c in df.columns if r[c]), axis=1)
+        vc = pat.value_counts().head(5)
+        for k, v in vc.items():
+            patterns.append({"missing_columns": [str(x) for x in k], "n_rows": int(v)})
+    except Exception:
+        pass
+    out = {"n_rows": int(n), "n_columns": int(df.shape[1]),
+           "n_cells_missing": int(mask.sum().sum()),
+           "n_rows_any_missing": rows_any, "n_complete_rows": complete_rows,
+           "per_column": per_col, "top_patterns": patterns}
+    if by is not None:
+        if by not in df.columns:
+            raise ValueError(f"missing_report group column {by!r} not found")
+        grp_rates = {}
+        for name, g in df.groupby(by, dropna=False):
+            grp_rates[str(name)] = {"n": int(len(g)),
+                                    "pct_missing": {str(c): round(100.0 * float(g[c].isna().mean()), 2)
+                                                    for c in df.columns}}
+        out["by"] = str(by)
+        out["by_group"] = grp_rates
+    return out
+
+
+def outlier_report(df, columns=None, method="iqr", k=1.5):
+    """Count outliers per numeric column with detect_outliers (no rows removed)."""
+    _require("pandas")
+    if columns is None:
+        columns = [c for c in df.columns if _pd.api.types.is_numeric_dtype(df[c])]
+    out = {}
+    for c in columns:
+        mask = detect_outliers(df[c], method=method, k=k)
+        n = int(mask.sum())
+        out[str(c)] = {"n_outliers": n,
+                       "pct_outliers": round(100.0 * n / max(len(df), 1), 2),
+                       "method": method, "k": k}
+    return out
+
+
+def coerce_datetime(df, columns, errors="coerce"):
+    """Parse datetime columns and report invalid (non-missing) entries turned into NaT."""
+    _require("pandas")
+    cols = [columns] if isinstance(columns, str) else list(columns)
+    out = df.copy()
+    report = {}
+    for c in cols:
+        if c not in out.columns:
+            raise ValueError(f"column {c!r} not found; available: {list(out.columns)}")
+        raw = out[c]
+        parsed = _pd.to_datetime(raw, errors=errors)
+        invalid = int((parsed.isna() & raw.notna()).sum())
+        out[c] = parsed
+        report[str(c)] = {"n_invalid": invalid, "dtype": str(parsed.dtype)}
+    return out, report
+
+
+def encode_categorical(df, columns=None, drop_first=False, max_levels=30):
+    """One-hot encode categorical columns for modeling; returns (encoded_df, mapping)."""
+    _require("pandas"); _require("numpy")
+    if columns is None:
+        columns = [c for c in df.columns
+                   if not _pd.api.types.is_numeric_dtype(df[c])
+                   and not _pd.api.types.is_datetime64_any_dtype(df[c])
+                   and not _pd.api.types.is_bool_dtype(df[c])]
+    columns = [columns] if isinstance(columns, str) else list(columns)
+    pieces = [df]
+    levels = {}
+    for c in columns:
+        if c not in df.columns:
+            raise ValueError(f"column {c!r} not found; available: {list(df.columns)}")
+        vals = df[c].astype("string")
+        vc = vals.value_counts(dropna=False)
+        if len(vc) > max_levels:
+            raise ValueError(f"column {c!r} has {len(vc)} levels > max_levels={max_levels}; "
+                             "reduce cardinality or set max_levels explicitly")
+        dummies = _pd.get_dummies(vals, prefix=str(c), prefix_sep="=",
+                                  drop_first=drop_first, dtype=float)
+        pieces.append(dummies)
+        levels[str(c)] = [str(x) for x in vc.index.tolist()]
+    return _pd.concat(pieces, axis=1), {"encoded_columns": [str(c) for c in columns],
+                                        "levels": levels, "drop_first": bool(drop_first)}
+
+
+_UNIT_FACTORS = {
+    "length": {"mm": 0.001, "cm": 0.01, "m": 1.0, "km": 1000.0, "in": 0.0254, "ft": 0.3048},
+    "mass": {"mg": 1e-3, "g": 1.0, "kg": 1000.0, "lb": 453.59237},
+    "volume": {"ml": 1.0, "l": 1000.0, "dl": 100.0},
+    "time": {"s": 1.0, "sec": 1.0, "min": 60.0, "h": 3600.0, "hr": 3600.0, "day": 86400.0},
+}
+
+
+def _unit_dim(u):
+    key = str(u).strip().lower()
+    for dim, table in _UNIT_FACTORS.items():
+        if key in table:
+            return dim, table[key]
+    return None, None
+
+
+def convert_units(df, column, from_unit, to_unit, new_column=None):
+    """Convert a numeric column between compatible units (length/mass/volume/time/temperature).
+
+    Returns (new_df, meta) without modifying the input DataFrame. Temperature
+    supports C/F/K; other units use base-factor ratios.
+    """
+    _require("pandas"); _require("numpy")
+    if column not in df.columns:
+        raise ValueError(f"column {column!r} not found; available: {list(df.columns)}")
+    fu, tu = str(from_unit).strip().lower(), str(to_unit).strip().lower()
+    x = _pd.to_numeric(df[column], errors="coerce")
+    target = new_column or column
+    out = df.copy()
+    temp = {"c", "f", "k"}
+    if fu in temp and tu in temp:
+        # to Celsius, then to target
+        if fu == "c":
+            c = x
+        elif fu == "f":
+            c = (x - 32.0) * 5.0 / 9.0
+        else:
+            c = x - 273.15
+        if tu == "c":
+            y = c
+        elif tu == "f":
+            y = c * 9.0 / 5.0 + 32.0
+        else:
+            y = c + 273.15
+        out[target] = y
+        return out, {"column": str(column), "new_column": str(target), "from": fu, "to": tu,
+                     "kind": "temperature", "affine": True}
+    d1, f1 = _unit_dim(fu)
+    d2, f2 = _unit_dim(tu)
+    if d1 is None or d2 is None or d1 != d2:
+        raise ValueError(f"incompatible or unknown units: {from_unit!r} -> {to_unit!r}")
+    factor = f1 / f2
+    out[target] = x * factor
+    return out, {"column": str(column), "new_column": str(target), "from": fu, "to": tu,
+                 "kind": d1, "factor": float(factor)}
+
+
+def check_units(actual, expected):
+    """Compare recorded units against expected units ({col: unit}); returns mismatches."""
+    mismatches = []
+    for col, exp in expected.items():
+        act = actual.get(col) if isinstance(actual, dict) else None
+        if act is None or str(act).strip().lower() != str(exp).strip().lower():
+            mismatches.append({"column": str(col), "expected": str(exp),
+                               "actual": None if act is None else str(act)})
+    return {"mismatches": mismatches, "ok": not mismatches}
 
 
 # ---------------------------------------------------------------------------
@@ -970,7 +1234,17 @@ def _adjust_pvalues(pvals, method="bonferroni"):
         return adj
     if method == "bonferroni":
         return _np.minimum(1.0, p * m)
-    raise ValueError(f"unknown correction: {method!r} (use 'bonferroni', 'holm', or 'none')")
+    if method in ("fdr_bh", "bh", "benjamini_hochberg"):
+        order = _np.argsort(p)
+        ranked = p[order]
+        q = ranked * m / _np.arange(1, m + 1)
+        q = _np.minimum.accumulate(q[::-1])[::-1]
+        q = _np.clip(q, 0.0, 1.0)
+        adj = _np.empty(m)
+        adj[order] = q
+        return adj
+    raise ValueError(
+        f"unknown correction: {method!r} (use 'bonferroni', 'holm', 'fdr_bh', or 'none')")
 
 
 def _pairs(names):
@@ -1234,6 +1508,25 @@ def ols(df, y, features):
     diagnostics["heteroscedastic_suspect"] = (
         diagnostics.get("breusch_pagan_p") is not None
         and diagnostics["breusch_pagan_p"] < 0.05)
+    notes = []
+    sp = diagnostics.get("residual_shapiro_p")
+    if sp is not None and sp < 0.05:
+        notes.append(f"残差 Shapiro-Wilk p={sp:.3g}<0.05，正态性存疑，系数推断/预测区间需谨慎")
+    dw = diagnostics.get("durbin_watson")
+    if dw is not None and dw < 1.5:
+        notes.append(f"Durbin-Watson={dw:.2f}<1.5，提示残差可能存在正自相关（检查观测顺序/时间/分组）")
+    bp = diagnostics.get("breusch_pagan_p")
+    if bp is not None and bp < 0.05:
+        notes.append(f"Breusch-Pagan p={bp:.3g}<0.05，提示异方差，可考虑稳健标准误或变量变换")
+    mv = diagnostics.get("max_vif")
+    if mv is not None and mv > 10:
+        notes.append(f"max VIF={mv:.1f}>10，存在严重共线性，考虑删减/合并特征")
+    elif mv is not None and mv > 5:
+        notes.append(f"max VIF={mv:.1f}>5，中度共线性，关注系数不稳定性")
+    cn = diagnostics.get("condition_number")
+    if cn is not None and cn > 30:
+        notes.append(f"条件数={cn:.1f}>30，设计矩阵病态风险")
+    diagnostics["interpretation"] = notes
     return {"y": y, "features": features, "n": n, "r_squared": r2,
             "adjusted_r_squared": adj_r2, "residual_se": float(_np.sqrt(sigma2)),
             "rmse": float(_np.sqrt(_np.mean(resid ** 2))),
@@ -1472,6 +1765,18 @@ def _predict_logistic(X, classes, weights):
     return classes[probs.argmax(axis=1)], probs
 
 
+def _auc_binary(y_true_bin, scores):
+    """ROC-AUC via the Mann-Whitney rank formula (ties handled by average ranks)."""
+    _require("numpy"); _require("scipy")
+    y = _np.asarray(y_true_bin).astype(int)
+    s = _np.asarray(scores, dtype=float)
+    n1 = int(y.sum()); n0 = int(len(y) - n1)
+    if n1 == 0 or n0 == 0:
+        return None
+    ranks = _stats.rankdata(s)
+    return float((ranks[y == 1].sum() - n1 * (n1 + 1) / 2.0) / (n1 * n0))
+
+
 def classification_metrics(y_true, y_pred):
     """Accuracy, confusion matrix, per-class precision/recall/F1, macro/weighted F1."""
     _require("numpy")
@@ -1521,6 +1826,7 @@ def train_test_evaluate_classifier(df, target, features, method="knn",
     if method == "knn":
         pred = _knn_predict(Xtr, ytr, Xte, k=k)
         params = {"k": int(k), "standardized": bool(standardize_features)}
+        extra = {}
     elif method in ("logistic", "logistic_regression"):
         classes = _np.unique(ytr)
         if len(classes) < 2:
@@ -1529,9 +1835,25 @@ def train_test_evaluate_classifier(df, target, features, method="knn",
         for cls in classes:
             yy = (ytr == cls).astype(float)
             weights.append(_fit_binary_logistic(Xtr, yy, l2=l2))
-        pred, _ = _predict_logistic(Xte, classes, weights)
+        pred, proba = _predict_logistic(Xte, classes, weights)
         params = {"l2": l2, "standardized": bool(standardize_features),
                   "multiclass": "one-vs-rest" if len(classes) > 2 else "binary"}
+        extra = {"logistic_coefficients": {
+            "classes": [str(c) for c in classes.tolist()],
+            "terms": ["intercept"] + [str(f) for f in features],
+            "weights": [[float(x) for x in w] for w in weights],
+            "note": "standardized coefficients" if standardize_features else "raw-scale coefficients"}}
+        if len(classes) == 2:
+            extra["roc_auc"] = _auc_binary((yte == classes[1]).astype(int), proba[:, 1])
+            extra["roc_auc_positive_label"] = str(classes[1])
+            extra["test_probabilities"] = [float(x) for x in proba[:, 1]]
+            extra["test_labels"] = [str(x) for x in yte.tolist()]
+            extra["test_classes"] = [str(c) for c in classes.tolist()]
+        else:
+            aucs = [_auc_binary((yte == c).astype(int), proba[:, j])
+                    for j, c in enumerate(classes)]
+            aucs = [a for a in aucs if a is not None]
+            extra["roc_auc_macro_ovr"] = float(_np.mean(aucs)) if aucs else None
     else:
         raise ValueError(f"unknown method {method!r} (use 'knn' or 'logistic')")
     metrics = classification_metrics(yte, pred)
@@ -1539,7 +1861,7 @@ def train_test_evaluate_classifier(df, target, features, method="knn",
             "params": params, "n_total": int(len(y)),
             "n_train": int(len(tr)), "n_test": int(len(te)),
             "split": {"test_size": test_size, "random_state": random_state, "stratified": True},
-            **metrics}
+            **metrics, **extra}
 
 
 def cross_validate_classifier(df, target, features, method="knn", folds=5,
@@ -1555,7 +1877,7 @@ def cross_validate_classifier(df, target, features, method="knn", folds=5,
         rs.shuffle(idx)
         for j, ii in enumerate(idx):
             fold_ids[ii] = j % folds
-    accs, f1s, details = [], [], []
+    accs, f1s, aucs, details = [], [], [], []
     for f in range(folds):
         te = _np.where(fold_ids == f)[0]
         tr = _np.where(fold_ids != f)[0]
@@ -1571,8 +1893,12 @@ def cross_validate_classifier(df, target, features, method="knn", folds=5,
         elif method in ("logistic", "logistic_regression"):
             classes = _np.unique(ytr)
             weights = [_fit_binary_logistic(Xtr, (ytr == c).astype(float), l2=l2) for c in classes]
-            pred, _ = _predict_logistic(Xte, classes, weights)
+            pred, proba = _predict_logistic(Xte, classes, weights)
             params = {"l2": l2}
+            if len(classes) == 2:
+                a = _auc_binary((yte == classes[1]).astype(int), proba[:, 1])
+                if a is not None:
+                    aucs.append(a)
         else:
             raise ValueError(f"unknown method {method!r} (use 'knn' or 'logistic')")
         m = classification_metrics(yte, pred)
@@ -1585,6 +1911,8 @@ def cross_validate_classifier(df, target, features, method="knn", folds=5,
             "random_state": random_state, "params": params,
             "accuracy_mean": float(_np.mean(accs)), "accuracy_sd": float(_np.std(accs, ddof=1)) if len(accs) > 1 else 0.0,
             "macro_f1_mean": float(_np.mean(f1s)), "macro_f1_sd": float(_np.std(f1s, ddof=1)) if len(f1s) > 1 else 0.0,
+            "roc_auc_mean": float(_np.mean(aucs)) if aucs else None,
+            "roc_auc_sd": float(_np.std(aucs, ddof=1)) if len(aucs) > 1 else (0.0 if aucs else None),
             "fold_details": details}
 
 
@@ -1709,12 +2037,69 @@ def elbow_curve(df, features, k_range=range(2, 9), random_state=42,
     return out
 
 
+def cluster_profile(df, labels, features=None, alpha=0.05):
+    """Per-cluster feature profile: n, mean, sd and 95% CI per numeric feature."""
+    _require("pandas"); _require("numpy"); _require("scipy")
+    if features is None:
+        features = [c for c in df.columns if _pd.api.types.is_numeric_dtype(df[c])]
+    features = list(features)
+    lab = _pd.Series(labels, index=df.index) if not isinstance(labels, _pd.Series) else labels.reindex(df.index)
+    out = {}
+    for k in sorted({str(x) for x in lab.dropna().tolist()}):
+        mask = lab.astype(str) == k
+        sub = df.loc[mask, features]
+        prof = {}
+        for c in features:
+            x = _pd.to_numeric(sub[c], errors="coerce").dropna().to_numpy(dtype=float)
+            n = len(x)
+            if n == 0:
+                prof[str(c)] = {"n": 0, "mean": None, "sd": None, "ci95_low": None, "ci95_high": None}
+                continue
+            mean = float(_np.mean(x)); sd = float(_np.std(x, ddof=1)) if n > 1 else None
+            lo = hi = None
+            if n > 1 and sd is not None:
+                tcrit = float(_stats.t.ppf(1 - alpha / 2, df=n - 1))
+                se = sd / _np.sqrt(n)
+                lo, hi = mean - tcrit * se, mean + tcrit * se
+            prof[str(c)] = {"n": n, "mean": mean, "sd": sd, "ci95_low": lo, "ci95_high": hi}
+        out[k] = {"n": int(mask.sum()), "features": prof}
+    return {"features": [str(c) for c in features], "clusters": out}
+
+
+def pca_transform(df, features, n_components=2, standardize_features=True):
+    """PCA via SVD on complete rows: explained variance ratio, scores, loadings.
+
+    Returns a JSON-safe dict (scores as list of lists aligned to complete rows).
+    """
+    _require("pandas"); _require("numpy")
+    features = list(features)
+    missing = [c for c in features if c not in df.columns]
+    if missing:
+        raise ValueError(f"column(s) not found: {missing}; available: {list(df.columns)}")
+    sub = df[features].apply(_pd.to_numeric, errors="coerce").dropna()
+    if len(sub) < 2 or len(features) < 1:
+        raise ValueError("pca_transform needs >=2 complete rows and >=1 feature")
+    X = sub.to_numpy(dtype=float)
+    Z = standardize(X) if standardize_features else (X - X.mean(axis=0))
+    U, S, Vt = _np.linalg.svd(Z, full_matrices=False)
+    k = int(max(1, min(n_components, len(S))))
+    total_var = float(_np.sum(S ** 2))
+    evr = (S ** 2) / total_var if total_var > 0 else _np.zeros_like(S)
+    scores = U[:, :k] * S[:k]
+    return {"features": [str(f) for f in features], "n": int(len(sub)),
+            "n_components": k, "standardized": bool(standardize_features),
+            "explained_variance_ratio": [float(x) for x in evr[:k]],
+            "cumulative_explained": float(_np.sum(evr[:k])),
+            "scores": scores.tolist(), "loadings": Vt[:k].T.tolist()}
+
+
 # ---------------------------------------------------------------------------
 # Plotting
 # ---------------------------------------------------------------------------
 
 _CJK_FONTS = ["Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "WenQuanYi Zen Hei",
               "PingFang SC", "Arial Unicode MS", "DejaVu Sans"]
+_CJK_STATE = {"checked": False, "available": None, "warned": False}
 
 
 def _ensure_plot_style():
@@ -1725,6 +2110,31 @@ def _ensure_plot_style():
         merged = current + [f for f in _CJK_FONTS if f not in current]
         _plt.rcParams["font.sans-serif"] = merged
         _plt.rcParams["axes.unicode_minus"] = False
+        if not _CJK_STATE["checked"]:
+            _CJK_STATE["checked"] = True
+            try:
+                from matplotlib import font_manager
+                names = {f.name for f in font_manager.fontManager.ttflist}
+                _CJK_STATE["available"] = any(n in names for n in _CJK_FONTS[:-1])
+            except Exception:
+                _CJK_STATE["available"] = None
+    except Exception:
+        pass
+
+
+def _warn_if_cjk_missing(fig):
+    """Warn once when Chinese text is drawn but no CJK font is installed."""
+    if _CJK_STATE.get("warned") or _CJK_STATE.get("available") is not False:
+        return
+    try:
+        texts = []
+        for ax in fig.axes:
+            texts.append(ax.get_title()); texts.append(ax.get_xlabel()); texts.append(ax.get_ylabel())
+            texts += [t.get_text() for t in ax.get_xticklabels() + ax.get_yticklabels() + ax.texts]
+        if any(any(ord(ch) > 127 for ch in str(t)) for t in texts):
+            _CJK_STATE["warned"] = True
+            print("[datasteps] warn: no CJK font found; Chinese labels may render as boxes. "
+                  "Install a CJK font or use ASCII column labels.", file=sys.stderr)
     except Exception:
         pass
 
@@ -1744,6 +2154,7 @@ def _save_fig(fig, out, data=None, data_suffix="_data"):
     """
     _require("matplotlib")
     _ensure_plot_style()
+    _warn_if_cjk_missing(fig)
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     try:
         fig.savefig(out, dpi=120, bbox_inches="tight")
@@ -1792,7 +2203,7 @@ def plot_distribution(df, column, out, bins="auto", save_data=True):
     return _save_fig(fig, out, data=pd_df)
 
 
-def plot_scatter(df, x, y, out, color_by=None, save_data=True):
+def plot_scatter(df, x, y, out, color_by=None, save_data=True, show_trend=True):
     _require("pandas")
     _require("matplotlib")
     need = [x, y] + ([color_by] if color_by else [])
@@ -1808,9 +2219,22 @@ def plot_scatter(df, x, y, out, color_by=None, save_data=True):
         ax.legend(title=str(color_by))
     else:
         ax.scatter(sub_all[x], sub_all[y], s=14, alpha=0.6)
+    # optional linear trend + Pearson annotation when both axes are numeric
+    subtitle = f"n={len(sub_all)}"
+    if show_trend and _pd.api.types.is_numeric_dtype(sub_all[x]) and _pd.api.types.is_numeric_dtype(sub_all[y]):
+        xs = _pd.to_numeric(sub_all[x], errors="coerce").to_numpy(dtype=float)
+        ys = _pd.to_numeric(sub_all[y], errors="coerce").to_numpy(dtype=float)
+        ok = ~(_np.isnan(xs) | _np.isnan(ys))
+        if ok.sum() >= 3 and _np.std(xs[ok]) > 0:
+            k, b = _np.polyfit(xs[ok], ys[ok], 1)
+            grid = _np.linspace(xs[ok].min(), xs[ok].max(), 50)
+            ax.plot(grid, k * grid + b, color="#e6550d", lw=1.5, label="linear fit")
+            r, p = _stats.pearsonr(xs[ok], ys[ok])
+            subtitle += f", r={r:.3f}, p={p:.3g}"
+            ax.legend(loc="best")
     ax.set_xlabel(str(x))
     ax.set_ylabel(str(y))
-    ax.set_title(f"{y} vs {x} (n={len(sub_all)})")
+    ax.set_title(f"{y} vs {x} ({subtitle})")
     return _save_fig(fig, out, data=sub_all if save_data else None)
 
 
@@ -1869,6 +2293,99 @@ def plot_bar_error(df, group, value, out, error="ci95", save_data=True):
                               "ci95_high": desc[n]["ci95_high"], "error_used": e}
                              for n, e in zip(names, err)]) if save_data else None
     return _save_fig(fig, out, data=data_df)
+
+
+def plot_time_series(df, time_col, value_col, out, color_by=None, save_data=True):
+    """Line plot of a numeric column over a parsed datetime column."""
+    _require("pandas"); _require("matplotlib")
+    need = [time_col, value_col] + ([color_by] if color_by else [])
+    missing = [c for c in need if c not in df.columns]
+    if missing:
+        raise ValueError(f"column(s) not found: {missing}; available: {list(df.columns)}")
+    sub = df[need].copy()
+    sub[time_col] = _pd.to_datetime(sub[time_col], errors="coerce")
+    sub[value_col] = _pd.to_numeric(sub[value_col], errors="coerce")
+    sub = sub.dropna(subset=[time_col, value_col]).sort_values(time_col)
+    fig, ax = _plt.subplots(figsize=(8, 4.5))
+    if color_by is not None:
+        for name, g in sub.groupby(color_by, dropna=False):
+            ax.plot(g[time_col], g[value_col], marker="o", ms=3, lw=1.3, label=f"{name} (n={len(g)})")
+        ax.legend(title=str(color_by), fontsize=8)
+    else:
+        ax.plot(sub[time_col], sub[value_col], marker="o", ms=3, lw=1.4, color="#1f77b4")
+    ax.set_xlabel(str(time_col))
+    ax.set_ylabel(str(value_col))
+    ax.set_title(f"{value_col} over {time_col} (n={len(sub)})")
+    fig.autofmt_xdate()
+    return _save_fig(fig, out, data=sub if save_data else None)
+
+
+def plot_roc_curve(y_true, y_score, out, pos_label=None, save_data=True):
+    """ROC curve + AUC for binary labels; returns dict with auc and figure path."""
+    _require("numpy"); _require("pandas"); _require("matplotlib")
+    y = _pd.Series(y_true).astype(str).to_numpy()
+    s = _pd.Series(y_score).astype(float).dropna()
+    y = _pd.Series(y).loc[s.index].to_numpy()
+    classes = sorted(set(y.tolist()))
+    if len(classes) != 2:
+        raise ValueError(f"plot_roc_curve needs exactly 2 classes, got {classes}")
+    pos = str(pos_label) if pos_label is not None else classes[-1]
+    if pos not in classes:
+        raise ValueError(f"pos_label {pos!r} not in {classes}")
+    yb = (y == pos).astype(int)
+    npos = int(yb.sum()); nneg = int(len(yb) - npos)
+    if npos == 0 or nneg == 0:
+        raise ValueError("ROC needs both positive and negative examples")
+    auc = _auc_binary(yb, s.to_numpy())
+    order = _np.argsort(-s.to_numpy(), kind="mergesort")
+    yb_s = yb[order]
+    tp = _np.cumsum(yb_s == 1); fp = _np.cumsum(yb_s == 0)
+    tpr = _np.concatenate([[0.0], tp / npos]); fpr = _np.concatenate([[0.0], fp / nneg])
+    th = _np.concatenate([[float("inf")], s.to_numpy()[order]])
+    fig, ax = _plt.subplots(figsize=(5.5, 5))
+    ax.plot(fpr, tpr, lw=2, color="#d62728", label=f"AUC = {auc:.3f}")
+    ax.plot([0, 1], [0, 1], ls="--", color="gray", lw=1)
+    ax.set_xlabel("False positive rate"); ax.set_ylabel("True positive rate")
+    ax.set_title(f"ROC curve (positive={pos}, n={len(y)})")
+    ax.legend(loc="lower right")
+    data = _pd.DataFrame({"fpr": fpr, "tpr": tpr, "threshold": th}) if save_data else None
+    _save_fig(fig, out, data=data)
+    return {"auc": auc, "positive_label": pos, "n": int(len(y)), "figure": out}
+
+
+def plot_pca(df, features, out, color_by=None, standardize_features=True, save_data=True):
+    """PCA score scatter (PC1 vs PC2) with explained variance labels; returns pca dict summary."""
+    _require("pandas"); _require("matplotlib")
+    features = list(features)
+    sub = df[features + ([color_by] if color_by else [])].copy()
+    sub[features] = sub[features].apply(_pd.to_numeric, errors="coerce")
+    keep = sub[features].notna().all(axis=1)
+    if keep.sum() < 2:
+        raise ValueError("plot_pca needs >=2 complete rows")
+    pca = pca_transform(sub.loc[keep], features, n_components=2,
+                       standardize_features=standardize_features)
+    scores = _pd.DataFrame(pca["scores"], columns=[f"PC{i+1}" for i in range(pca["n_components"])],
+                           index=sub.index[keep])
+    fig, ax = _plt.subplots(figsize=(6.5, 5))
+    if color_by is not None:
+        groups = sub.loc[keep, color_by].astype(str)
+        for name in sorted(groups.unique()):
+            m = groups == name
+            ax.scatter(scores.loc[m, "PC1"], scores.loc[m, "PC2"], s=16, alpha=0.65,
+                       label=f"{name} (n={int(m.sum())})")
+        ax.legend(title=str(color_by), fontsize=8)
+    else:
+        ax.scatter(scores["PC1"], scores["PC2"], s=16, alpha=0.65)
+    ev = pca["explained_variance_ratio"]
+    ax.set_xlabel(f"PC1 ({100 * ev[0]:.1f}% var)")
+    ax.set_ylabel(f"PC2 ({100 * ev[1]:.1f}% var)" if len(ev) > 1 else "PC2")
+    ax.set_title(f"PCA scores (n={pca['n']}, features={len(features)})")
+    data = scores.copy()
+    if color_by is not None:
+        data[str(color_by)] = sub.loc[keep, color_by].astype(str).values
+    _save_fig(fig, out, data=data if save_data else None)
+    return {"explained_variance_ratio": ev, "n": pca["n"],
+            "cumulative_explained": pca["cumulative_explained"], "figure": out}
 
 
 def plot_residual_diagnostics(df, y, features, out, save_data=True):
@@ -2013,14 +2530,51 @@ def _to_jsonable(o):
     return str(o)
 
 
+def validate_result_schema(result):
+    """Lightweight structural check of a result.json payload (no external deps)."""
+    errors = []
+    if not isinstance(result, dict):
+        return {"valid": False, "errors": ["result must be a JSON object"]}
+    if not result.get("case_id"):
+        errors.append("case_id is missing or empty")
+    if result.get("status") not in ("success", "partial", "failed", "in_progress"):
+        errors.append(f"status must be success/partial/failed/in_progress, got {result.get('status')!r}")
+    for key in ("main_results", "evidence", "quality_checks", "uncertainty", "notes"):
+        if not isinstance(result.get(key), dict):
+            errors.append(f"{key} must be an object/dict, got {type(result.get(key)).__name__}")
+    if not isinstance(result.get("changes"), (list, dict)):
+        errors.append("changes must be a list or object")
+    if "provenance" in result and not isinstance(result["provenance"], dict):
+        errors.append("provenance must be an object/dict")
+    return {"valid": not errors, "errors": errors}
+
+
+def build_provenance(input_paths=None, command=None, seeds=None, extra=None):
+    """Self-contained provenance: input SHA256, dependency versions, seeds, command."""
+    shas = {}
+    for p in (input_paths or []):
+        try:
+            if os.path.isfile(p):
+                shas[str(p)] = file_sha256(p)
+        except Exception:
+            pass
+    out = {"datasteps_version": __version__, "input_sha256": shas,
+           "dependency_versions": dependency_versions(),
+           "random_seeds": list(seeds) if seeds is not None else [],
+           "run_command": command}
+    if extra:
+        out.update(extra)
+    return out
+
+
 def write_result_json(path, *, case_id, status, main_results, evidence=None,
                       quality_checks=None, uncertainty=None, changes=None, notes=None,
                       provenance=None, **output_contract_fields):
     """Write result.json: case_id + status + fixed blocks + any output_contract fields.
 
-    provenance (optional) records input file SHA256s / row ranges / script version.
+    provenance (optional) records input file SHA256s / dependency versions / seeds.
     All numpy/pandas values are converted to plain JSON; NaN/Inf become null so
-    the file is strict JSON.
+    the file is strict JSON. Structure is validated by validate_result_schema.
     """
     payload = {
         "case_id": case_id,
@@ -2036,6 +2590,9 @@ def write_result_json(path, *, case_id, status, main_results, evidence=None,
         payload["provenance"] = provenance
     payload.update(output_contract_fields)
     clean = _to_jsonable(payload)
+    check = validate_result_schema(clean)
+    if not check["valid"]:
+        raise ValueError(f"invalid result.json structure: {'; '.join(check['errors'])}")
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(clean, f, ensure_ascii=False, indent=2, allow_nan=False)
@@ -2253,16 +2810,19 @@ def flatten_results(obj, prefix=""):
     return out
 
 
-def resolve_contract_fields(case, result):
+def resolve_contract_fields(case, result, scope=None, use_aliases=True):
     """Try to fill output_contract fields from values already present in result.
 
-    Searches scalar leaf values in result["main_results"] plus top-level extra
-    fields by exact key name (case-insensitive) or normalized name (ignoring
-    underscores/case). A value is auto-filled only when the match is unique
-    (or all matching candidates have the same value); ambiguous matches are
-    reported with their candidate paths for manual selection. Never invents
-    values.
+    Searches scalar leaf values in result["main_results"] (optionally restricted
+    to a sub-tree such as scope="auto_summary") plus top-level extra fields by
+    exact key name (case-insensitive) or normalized name (ignoring
+    underscores/case). A value is auto-filled only when the match is unique (or
+    all matching candidates have the same value when not restricted); ambiguous
+    matches are reported with candidate paths. Never invents values.
 
+    scope: optional dot path under main_results to restrict the search (e.g.
+           "auto_summary"); top-level result fields are ignored in that mode.
+    use_aliases: enable safe synonyms (r2 -> r_squared, pval -> p_value, ...).
     Returns {"values": {...}, "matched": {field: {...}}, "ambiguous": {...},
              "missing": [...], "required": [...]}.
     """
@@ -2271,11 +2831,18 @@ def resolve_contract_fields(case, result):
              "uncertainty", "changes", "notes", "provenance"}
     flat = {}
     if isinstance(result, dict):
-        if isinstance(result.get("main_results"), (dict, list)):
-            flat.update(flatten_results(result["main_results"], "main_results"))
-        for k, v in result.items():
-            if k not in fixed and not isinstance(v, (dict, list)):
-                flat[str(k)] = v
+        if scope:
+            node = result.get("main_results", {})
+            for part in str(scope).split("."):
+                node = node.get(part, {}) if isinstance(node, dict) else {}
+            if isinstance(node, (dict, list)):
+                flat.update(flatten_results(node, "main_results." + str(scope)))
+        else:
+            if isinstance(result.get("main_results"), (dict, list)):
+                flat.update(flatten_results(result["main_results"], "main_results"))
+            for k, v in result.items():
+                if k not in fixed and not isinstance(v, (dict, list)):
+                    flat[str(k)] = v
 
     def norm(s):
         return re.sub(r"[^a-z0-9]", "", str(s).lower())
@@ -2301,14 +2868,14 @@ def resolve_contract_fields(case, result):
     }
     values, matched, ambiguous, missing = {}, {}, {}, []
     for f in required:
-        if f in result and result.get(f) is not None and not isinstance(result.get(f), (dict, list)):
+        if not scope and f in result and result.get(f) is not None and not isinstance(result.get(f), (dict, list)):
             values[f] = result[f]
             matched[f] = {"path": f, "value": result[f], "method": "top_level"}
             continue
         cands = by_leaf.get(str(f).lower(), []) or by_norm.get(norm(f), [])
-        if not cands and norm(f) in aliases:
+        if not cands and use_aliases and norm(f) in aliases:
             cands = by_norm.get(norm(aliases[norm(f)]), [])
-        if cands:
+        if cands and not scope:
             # prefer explicit auto_summary.* suggestions when present
             preferred = [(p, v) for p, v in cands if ".auto_summary." in p or p.startswith("main_results.auto_summary.")]
             if preferred:
@@ -2318,7 +2885,7 @@ def resolve_contract_fields(case, result):
             matched[f] = {"path": cands[0][0], "value": cands[0][1], "method": "unique_match"}
         elif len(cands) > 1:
             uniq = {json.dumps(_to_jsonable(v), sort_keys=True, ensure_ascii=False) for _, v in cands}
-            if len(uniq) == 1:
+            if len(uniq) == 1 and not scope:
                 values[f] = cands[0][1]
                 matched[f] = {"paths": [p for p, _ in cands], "value": cands[0][1],
                               "method": "identical_matches"}
@@ -2596,6 +3163,97 @@ def selftest(verbose=True):
             json.dump([{"a": 1, "b": "x"}, {"a": 2, "b": "y"}], f)
         jd, jm = read_table(jp)
         checks["read_json_table"] = (jd.shape == (2, 2) and jm["format"] == "json")
+        # 28) v1.4 audits: duplicate/missing/outlier reports
+        aud = _pd.DataFrame({"id": [1, 1, 2, 3], "val": [10.0, 20.0, 30.0, 100.0],
+                             "grp": ["u", "v", "u", "v"]})
+        dr = duplicate_report(aud, subset=["id"])
+        mr = missing_report(_pd.DataFrame({"a": [1, None, 3], "b": [None, None, "x"],
+                                            "grp": ["u", "v", "u"]}), by="grp")
+        orp = outlier_report(aud)
+        checks["duplicate_report"] = (
+            dr["n_duplicate_groups"] == 1 and dr["n_extra_rows_if_keep_first"] == 1
+            and dr["conflicting_columns"].get("val") == 1)
+        checks["missing_report"] = (
+            mr["n_cells_missing"] == 3 and mr["n_complete_rows"] == 1
+            and "by_group" in mr and mr["by_group"]["u"]["n"] == 2)
+        checks["outlier_report"] = orp["val"]["n_outliers"] >= 1
+        # 29) datetime + categorical encoding + units
+        dtd, dtr = coerce_datetime(_pd.DataFrame({"d": ["2024-01-01", "bad", None]}), ["d"])
+        enc, emap = encode_categorical(_pd.DataFrame({"x": [1, 2, 3], "g": ["a", "b", "a"]}), ["g"])
+        u1, um1 = convert_units(_pd.DataFrame({"len": [1.0, 2.0]}), "len", "m", "cm")
+        u2, um2 = convert_units(_pd.DataFrame({"t": [0.0, 100.0]}), "t", "C", "F")
+        cu = check_units({"a": "cm"}, {"a": "m"})
+        checks["coerce_datetime"] = (dtr["d"]["n_invalid"] == 1 and str(dtd["d"].dtype).startswith("datetime"))
+        checks["encode_categorical"] = (
+            any(str(c).startswith("g=") for c in enc.columns) and emap["levels"]["g"] == ["a", "b"])
+        checks["convert_units"] = (
+            abs(float(u1["len"].iloc[0]) - 100.0) < 1e-9
+            and abs(float(u2["t"].iloc[0]) - 32.0) < 1e-9
+            and cu["ok"] is False and abs(um1["factor"] - 100.0) < 1e-9)
+        # 30) strict schema + FDR BH + stricter resolver scope
+        sstrict = check_schema(
+            _pd.DataFrame({"num": [1, 2, 99], "cat": [1, 2, 3]}),
+            {"num": {"kind": "numeric", "min": 0, "max": 50},
+             "cat": {"kind": "categorical"}},
+            units={"num": "cm"}, actual_units={"num": "mm"})
+        bh = _adjust_pvalues(_np.array([0.01, 0.04, 0.03]), "fdr_bh")
+        scoped = resolve_contract_fields(
+            {"output_contract": {"accuracy": "x", "n_rows": "x"}},
+            {"case_id": "c", "status": "partial", "main_results": {
+                "auto_summary": {"n_rows": 10},
+                "tables": {"t": {"accuracy": 0.9, "n_rows": 10}}},
+             "evidence": {}, "quality_checks": {}, "uncertainty": {}, "changes": [], "notes": {}},
+            scope="auto_summary")
+        checks["check_schema_strict"] = (
+            sstrict["ok"] is False and any(v["rule"] == "max" for v in sstrict["violations"])
+            and any(v["expected"] == "categorical" for v in sstrict["type_mismatches"])
+            and len(sstrict["unit_mismatches"]) == 1)
+        checks["fdr_bh"] = bool(_np.allclose(bh, [0.03, 0.04, 0.04]))
+        checks["resolve_scope"] = (
+            scoped["values"].get("n_rows") == 10 and "accuracy" in scoped["missing"])
+        # 31) classification AUC/coefficients, cluster profile, PCA
+        cp = cluster_profile(cl, [0] * 25 + [1] * 25, ["f1", "f2"])
+        pcat = pca_transform(cl, ["f1", "f2"], n_components=2)
+        checks["classification_extras"] = (
+            mlg.get("roc_auc") is not None and mlg["roc_auc"] > 0.8
+            and len(mlg["logistic_coefficients"]["weights"][0]) == 3)
+        checks["cluster_profile_pca"] = (
+            abs(cp["clusters"]["0"]["features"]["f1"]["mean"]) < 2.0
+            and len(pcat["explained_variance_ratio"]) == 2
+            and pcat["cumulative_explained"] > 0.8)
+        # 32) new plots: time series / ROC / PCA / scatter trend
+        ts = _pd.DataFrame({"date": _pd.date_range("2024-01-01", periods=8).astype(str),
+                            "v": [1, 2, 3, 2, 4, 5, 4, 6]})
+        pts = plot_time_series(ts, "date", "v", os.path.join(td, "ts.png"))
+        prc = plot_roc_curve([0, 0, 1, 1], [0.1, 0.3, 0.7, 0.9], os.path.join(td, "roc.png"))
+        ppc = plot_pca(cl, ["f1", "f2"], os.path.join(td, "pca.png"), color_by="y")
+        psc = plot_scatter(_pd.DataFrame({"x": [1, 2, 3, 4], "y": [2, 4, 5, 8]}),
+                           "x", "y", os.path.join(td, "sc.png"))
+        checks["new_plots"] = all(os.path.exists(f) for f in (pts, prc["figure"], ppc["figure"], psc)) \
+            and prc["auc"] > 0.9
+        # 33) schema validation + provenance + PRAGMA assignment rejection
+        vr_ok = validate_result_schema({"case_id": "c", "status": "partial", "main_results": {},
+                                        "evidence": {}, "quality_checks": {}, "uncertainty": {},
+                                        "changes": [], "notes": {}})
+        vr_bad = validate_result_schema({"case_id": "", "status": "weird"})
+        pv = build_provenance(["/nonexistent"], command="python x.py", seeds=[42])
+        pragma_blocked = False
+        try:
+            sqlite_query(dbp, "PRAGMA journal_mode=WAL")
+        except ValueError:
+            pragma_blocked = True
+        checks["validate_result_schema"] = vr_ok["valid"] and not vr_bad["valid"]
+        checks["provenance"] = (
+            pv["datasteps_version"] == __version__ and pv["random_seeds"] == [42]
+            and "python" in pv["dependency_versions"])
+        checks["sqlite_pragma_guard"] = pragma_blocked
+        # 34) nested JSON table read
+        jn = os.path.join(td, "nested.json")
+        with open(jn, "w", encoding="utf-8") as f:
+            json.dump({"tables": {"a": [{"x": 1, "y": {"z": 2}}, {"x": 3, "y": {"z": 4}}]}}, f)
+        jnd, jnm = read_table(jn)
+        checks["read_nested_json"] = (isinstance(jnd, _pd.DataFrame) and len(jnd) == 2
+                                      and "y.z" in list(jnd.columns))
     finally:
         shutil.rmtree(td, ignore_errors=True)
     ok = all(checks.values())
