@@ -32,7 +32,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import datasteps as ds  # noqa: E402
 
 DATA_EXTS = (".csv", ".tsv", ".txt", ".tab", ".data", ".dat", ".xlsx", ".xls",
-             ".sqlite", ".sqlite3", ".db", ".json", ".jsonl")
+             ".sqlite", ".sqlite3", ".db", ".json", ".jsonl",
+             ".parquet", ".feather", ".ods", ".sav", ".dta")
 
 
 def _find_first(root, names):
