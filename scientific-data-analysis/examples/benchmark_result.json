@@ -29,7 +29,7 @@
       "result.json",
       "run.log"
     ],
-    "wall_time_s": 0.1055,
+    "wall_time_s": 0.0995,
     "cleaning_trace_steps": 5,
     "contract_fields_present": 5
   },
