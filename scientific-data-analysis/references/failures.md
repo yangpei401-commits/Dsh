@@ -1,4 +1,4 @@
-# 异常与失败处理清单（v1.3）
+# 异常与失败处理清单（v1.4）
 
 > 原则：**识别 → 记录 → 尝试替代 → 诚实降级**。绝不吞错、绝不编造数据补位。
 
@@ -13,9 +13,10 @@
 | 编码错误 | UnicodeDecodeError | 按 utf-8-sig → utf-8 → gbk → cp1252 → latin-1 顺序回退（单字节编码放最后），最终编码写入 meta |
 | 分隔符/表头误判 | 列数异常、首行被当成数据 | `detect_delimiter`（csv 解析，引号内逗号不干扰）+ 表头嗅探；结果写进 meta 供复核 |
 | 畸形 CSV / 坏行 | `ParserError`、列数不一致 | `read_table` 自动重试 `on_bad_lines="skip"`；仍失败抛可读错误（含分隔符/编码提示）；必要时手工传 `on_bad_lines` |
-| 多表/多 sheet | SQLite 多表、Excel 多 sheet | `read_table` 返回 dict；单表/单 sheet 返回 DataFrame；用 `first_table(data)` 取首张非空表，并核对表名；空 sheet 在 `auto_analyze.py` 中自动跳过（仍列在 inventory） |
-| SQL 查询 | 需要筛选/聚合/连接 | `sqlite_query(db, sql)` 只允许 SELECT/WITH/PRAGMA/EXPLAIN，返回 `(df, meta)`（含 SQL 与行数）；写语句抛 `ValueError` |
-| 非标准表格扩展名 | `.data` / `.dat` / `.tab` / JSON | `read_table` 支持 `.data/.dat/.tab` 文本表格与 `.json/.jsonl`（记录列表或列字典）；`.json` 结构不合法时抛明确错误 |
+| 多表/多 sheet | SQLite 多表、Excel 多 sheet | `read_table` 返回 dict；单表/单 sheet 返回 DataFrame；用 `first_table(data)` 取首张非空表，并核对表名；空 sheet/空表在 `auto_analyze.py` 中跳过并记入 `skipped_empty`（仍列在 inventory） |
+| SQL 查询 | 需要筛选/聚合/连接 | `sqlite_query(db, sql)` 只允许 SELECT/WITH/只读 PRAGMA/EXPLAIN，返回 `(df, meta)`（含 SQL 与行数）；写语句与 `PRAGMA ...=...` 赋值抛 `ValueError`；路径已 URL 编码（空格/`?`/`#` 安全） |
+| 非标准表格扩展名 | `.data/.dat/.tab`、JSON/JSONL、可选 `.parquet/.feather/.ods/.sav/.dta` | `read_table` 支持 `.data/.dat/.tab` 与 `.json/.jsonl`（记录列表/列字典/嵌套 JSON 自动展开）；可选格式缺引擎时报错并提示安装；未知扩展名在 `auto_analyze.py` 记入 `skipped_unsupported` |
+| 全部无表/空输入 | 只有不支持格式、空表或全部读取失败 | `auto_analyze.py` 输出 `status="failed"`（不再静默空 partial），`quality_checks` 列出 `skipped_unsupported`/`skipped_empty`/`read_errors`；不伪造结果 |
 | 空组 / 样本量不足 | 组内 n<2、分类每类样本过少 | `compare_groups`/`compare_paired`/分类/聚类抛 `ValueError` 指明最低样本量；考虑 `status="partial"` 并说明 |
 | 零方差 / 除零 | 标准差=0、CV/比率分母=0 | 守卫返回 None/0，不伪造数字；`uncertainty` 记录“检验未定义” |
 | 数据库连接失败 / 权限不足 | sqlite 打开/查询异常、PermissionError | 记录原始错误；尝试只读打开一次；仍失败→`partial/failed` + 定位 |
