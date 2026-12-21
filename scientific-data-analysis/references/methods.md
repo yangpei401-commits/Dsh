@@ -1,4 +1,4 @@
-# 统计方法选型与前提校验细则（v1.3）
+# 统计方法选型与前提校验细则（v1.4）
 
 > 目标：**先校验前提，再下结论**。前提不满足就换方法或明确标注边界，不要硬套参数检验。
 
@@ -24,9 +24,11 @@
 - **样本量**：每组 n 过小（<3）或严重不均衡时，参数检验结论谨慎；写明。
 - **共线性**：OLS 报告每特征 VIF 与条件数；VIF > 5/10 或条件数过大时提示共线，不要过度解释系数符号。
 - **异方差/自相关**：OLS 报告 Breusch-Pagan p 与 Durbin-Watson（约 2 为无自相关）。
-- **多重比较**：≥3 组的事后两两比较必须校正。ANOVA 事后优先 Tukey HSD（`scipy.stats.tukey_hsd`）；不可用时对独立两组 t 检验做 Bonferroni/Holm 校正。非参数事后对 Mann-Whitney 做 Bonferroni/Holm 校正（`compare_groups(..., correction='bonferroni'|'holm')`）。报告**校正后 p**（`p_adjusted`）。
-- **分类评估**：默认 80/20 分层划分（固定 `random_state`）并另做 5 折分层交叉验证；类别不平衡时看 macro F1 与每类 recall，不能只看 accuracy。
-- **聚类评估**：KMeans 运行 `n_init` 次取最小 inertia；报告轮廓系数（>0.5 结构清晰，0.25–0.5 中等，<0.25 弱）与各簇样本量；聚类标签无顺序含义，不能直接当分类真值。
+- **多重比较**：≥3 组的事后两两比较必须校正。ANOVA 事后优先 Tukey HSD（`scipy.stats.tukey_hsd`）；不可用时对独立两组 t 检验做 Bonferroni/Holm 校正。非参数事后对 Mann-Whitney 做 Bonferroni/Holm 校正（`compare_groups(..., correction='bonferroni'|'holm'|'fdr_bh')`）。报告**校正后 p**（`p_adjusted`）；探索性 auto 比较另给表内 BH-FDR 列 `p_adjusted_bh_global`。
+- **分类评估**：默认 80/20 分层划分（固定 `random_state`）并另做 5 折分层交叉验证；类别不平衡时看 macro F1 与每类 recall，不能只看 accuracy。逻辑回归额外报告 ROC-AUC（二分类）或 macro OvR AUC、标准化系数；留出与 CV 口径必须分开命名（`logistic_test_*` vs `knn_cv_*`），裸 `accuracy` 需说明采用哪一个。
+- **聚类评估**：KMeans 运行 `n_init` 次取最小 inertia；报告轮廓系数（>0.5 结构清晰，0.25–0.5 中等，<0.25 弱）与各簇样本量；`cluster_profile` 给各簇特征均值/SD/95% CI，`pca_transform`/`plot_pca` 辅助解释；聚类标签无顺序含义，不能直接当分类真值。
+- **单位与量纲**：`check_schema(..., units=..., actual_units=...)` 记录期望/实际单位；`convert_units` 支持长度/质量/体积/时间/温度换算；换算必须写入报告与账本，不得静默统一。
+- **数据审计**：`duplicate_report`（重复组/冲突列/示例）、`missing_report`（逐列/完整行/模式/分组缺失率）、`outlier_report`（IQR 计数）先审计再决定规则；缺失机制（MCAR/MAR）只能基于设计讨论，不能仅凭数据断言。
 
 ## 3. 效应量与置信区间（不要只报 p 值）
 
@@ -61,7 +63,8 @@
 - `train_test_evaluate_classifier(...)` / `cross_validate_classifier(...)` → 分类指标。
 - `kmeans(...)` / `elbow_curve(...)` / `silhouette_score(...)` → 聚类与选 k。
 - `categorical_association(df, row, col)` → 卡方/Fisher + Cramér's V。
-- `merge_with_report(...)`、`check_schema(...)`、`detect_sentinels(...)` → 对齐与清洗前检查。
+- `merge_with_report(...)`、`check_schema(...)`、`detect_sentinels(...)` → 对齐与清洗前检查；`duplicate_report`/`missing_report`/`outlier_report` 先审计；`convert_units`/`check_units` 处理单位；`coerce_datetime`/`encode_categorical` 处理时间与类别入模。
+- `cluster_profile(...)` / `pca_transform(...)` / `plot_pca(...)` → 聚类画像与降维可视化；`plot_roc_curve(...)` → 二分类 ROC/AUC。
 
 ## 6. 报告要求
 
