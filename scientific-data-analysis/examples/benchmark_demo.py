@@ -106,7 +106,8 @@ def skill_pipeline(csv_path, contract, outdir):
         quality_checks={"rows_before": len(df), "rows_after": len(clean)},
         uncertainty={"items": ["synthetic data; illustrative benchmark only"]},
         changes=led.log, notes={"items": ["non-official local benchmark"]},
-        provenance={"datasteps_version": "1.3"}, **fields)
+        provenance=ds.build_provenance([csv_path], command="python examples/benchmark_demo.py",
+                                       seeds=[2026]), **fields)
     coverage = ds.check_result_coverage(result, {"output_contract": contract})
     checks = {
         "assumption_checks": int(ab_res.get("normality_p") is not None)
@@ -165,4 +166,10 @@ def main(outdir=None):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else None)
+    out_arg = None
+    args = sys.argv[1:]
+    if args and args[0] in ("--output", "--out", "-o") and len(args) > 1:
+        out_arg = args[1]
+    elif args and not args[0].startswith("-"):
+        out_arg = args[0]
+    main(out_arg)
