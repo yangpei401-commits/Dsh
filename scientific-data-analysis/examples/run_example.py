@@ -95,10 +95,10 @@ def main(outdir=None):
                                 "cleaning_summary": led.summary()},
                   evidence=evidence, uncertainty=uncertainty,
                   changes=led.log, notes=notes,
-                  provenance={"input_sha256": evidence["input_sha256"],
-                              "datasteps_version": "1.3",
-                              "n_raw_rows": n_raw, "n_used_rows": n_used,
-                              "run_command": "python examples/run_example.py"})
+                  provenance=ds.build_provenance(
+                      [data_path], command="python examples/run_example.py", seeds=[0],
+                      extra={"input_sha256": evidence["input_sha256"],
+                             "n_raw_rows": n_raw, "n_used_rows": n_used}))
     first = ds.write_result_json(os.path.join(outdir, "result.json"),
                                  quality_checks={}, **contract_fields, **common)
     coverage = ds.check_result_coverage(first, case)
@@ -179,4 +179,10 @@ def main(outdir=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else None))
+    out_arg = None
+    args = sys.argv[1:]
+    if args and args[0] in ("--output", "--out", "-o") and len(args) > 1:
+        out_arg = args[1]
+    elif args and not args[0].startswith("-"):
+        out_arg = args[0]
+    sys.exit(main(out_arg))
