@@ -1,5 +1,33 @@
 # Changelog
 
+## v1.4 — 2026-12-21
+
+### Changed (subtraction + safer defaults)
+- `SKILL.md` slimmed from ~15 KB to ~9.6 KB: single recommended main path (`run_case.py` + primitives); API table/references trimmed; exception table compressed.
+- `scripts/auto_analyze.py` is now **optional and work-only by default** (`<work>/auto_result.json`, `auto_report.md`, `auto_analysis.json`, `auto_figures/`); `--commit` explicitly writes partial deliverables to `<output>/result.json`, `report.md`, `figures/`. Added `--max-rows` (deterministic sample cap, default 20000) and `--fast`.
+- Conservative contract auto-fill: `auto_summary` now contains only structural keys and **method-qualified** metrics (`logistic_test_accuracy`, `knn_cv_accuracy`, ...); bare `accuracy`/`macro_f1`/`weighted_f1`/`p_value`/`test_method` are no longer auto-filled. `resolve_contract_fields(..., scope="auto_summary", use_aliases=True)` restricts matching; candidates are listed in `quality_checks.contract.candidates_not_auto_filled`.
+- `auto_analyze.py` selects the OLS target from task.md explicit phrasing (`regress X on ...`, `predict y from ...`, `target:`, Chinese 预测/回归/因变量) or a unique textual mention; unverified falls back to the last numeric column with `target_verified=false` and does **not** auto-fill `r_squared`/`rmse`. Label-like numeric codes require a name hint or classification keywords in task.md.
+- Compact auto `result.json`: correlation matrices moved to `work/auto_analysis.json` + heatmap CSVs; result keeps top-pair summaries. Mixed 3-table run: 139 KB vs 224 KB, 20 figures vs 33, 3.85 s.
+
+### Added
+- `duplicate_report` (duplicate groups, conflicting columns, examples), `missing_report` (per-column, complete rows, top patterns, optional by-group), `outlier_report`, `coerce_datetime`, `encode_categorical`, `convert_units`/`check_units` (length/mass/volume/time/temperature).
+- Strict `check_schema(..., units=..., actual_units=...)`: categorical rejects numeric unless `allow_numeric`; min/max/allowed_values/unique violations and unit mismatches.
+- `compare_groups`/`_adjust_pvalues` support Benjamini-Hochberg `fdr_bh`; auto group comparisons add table-wide `p_adjusted_bh_global`.
+- Classification extras: ROC-AUC (binary / macro OvR), standardized logistic coefficients, test probabilities/labels; CV `roc_auc_mean/sd`; `plot_roc_curve`.
+- `cluster_profile` (n / mean / sd / 95% CI per cluster), `pca_transform`, `plot_pca`; auto adds profile + PCA plot.
+- `plot_scatter(show_trend=True)` (linear fit + Pearson annotation), `plot_time_series`.
+- OLS `diagnostics["interpretation"]` text hints (normality/autocorrelation/heteroscedasticity/VIF/condition number).
+- Auto non-destructive `cleaning_preview` per table (exact/key duplicates with conflict columns, missing summary, sentinels, IQR outlier counts, `proposed_changes`); never mutates data. Paired before/after auto detection; auto skipped/unsupported/empty tracking and `status="failed"` when no table can be analysed.
+- `validate_result_schema` (called by `write_result_json`), `build_provenance` (input SHA256, dependency versions, seeds, command); auto/example/benchmark provenance now includes dependency versions and seeds.
+- `read_table` optional `.parquet/.feather/.ods/.sav/.dta` with clear engine errors; nested JSON flattening (`pd.json_normalize` paths) and record-list/dict recursion.
+- `examples/smoke_test.py` (selftest + auto selftest + run_example + benchmark), `auto_analyze.py --selftest` (3 scenarios); selftest expanded to **49 checks**.
+
+### Fixed
+- `sqlite_query`: URL-encode absolute path in read-only URI (spaces/`?`/`#` safe); reject `PRAGMA ...=...` assignments.
+- `auto_analyze.py` no longer silently returns empty partial for unsupported-only inputs (now `status="failed"`, `skipped_unsupported`); skips empty sheets and records them; `result.json` size/figures capped; duplicate PCA call fixed.
+- `examples/run_example.py` and `benchmark_demo.py` accept `--output DIR`; provenance version updated to 1.4.0.
+- CJK font fallback warns once when Chinese labels are drawn without any CJK font.
+
 ## v1.3 — 2026-12-16
 
 ### Added
